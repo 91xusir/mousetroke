@@ -23,7 +23,7 @@ use render::*;
 use session::*;
 use text::*;
 
-use crate::labs::window::Dib;
+use crate::dib::Dib;
 use mousetroke_core::i18n::{keys, t, tf};
 use mousetroke_core::ocr::OcrEngine;
 use mousetroke_core::presets::native::SnipSelection;

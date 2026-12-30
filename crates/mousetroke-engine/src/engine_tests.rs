@@ -1517,6 +1517,62 @@ fn mac_default_right_edge_rubbing_executes_without_a_button_release() {
     assert_eq!(t.executed(), ["activity_monitor", "activity_monitor"]);
 }
 
+/// 右边 + 滚轮（调亮）与右边 + 轨迹（任务管理器）并存：用户的实际配置。
+fn right_edge_config() -> Config {
+    let mut cfg = config(false);
+    cfg.scopes[0].bindings.push(bind("bright", vec![Step::Edge { edge: edge::RIGHT }, press(PatternKey::Wheel(-1))]));
+    cfg.scopes[0].bindings.push(bind("taskmgr", vec![Step::Edge { edge: edge::RIGHT }, trace(&DOWN)]));
+    cfg
+}
+
+/// 快速甩到右边时光标还在动：驻留不能在这一刻算满，否则捕获在移动中开始，
+/// 甩动余下的位移被记成轨迹，随后的滚轮就接不上「右边 + 滚轮」（慢慢移过去却可以）。
+#[test]
+fn edge_dwell_restarts_while_the_cursor_is_still_moving() {
+    let mut t = T::with_config(right_edge_config());
+    t.to(1919, 540);
+    t.e.edge_pending.as_mut().unwrap().1 -= EDGE_DWELL; // 在边上已经待够 30ms
+    t.to(1919, 560); // 但光标还在沿边下滑
+    assert!(t.e.edge_pending.is_some());
+    assert!(t.e.capture.is_none(), "还在移动时不能开始边缘捕获");
+    // 停住：剩下的驻留期满后由定时补查启动捕获
+    t.e.edge_pending.as_mut().unwrap().1 -= EDGE_DWELL;
+    assert_eq!(t.e.edge_dwell_in(), Some(Duration::ZERO));
+    assert_eq!(t.e.settle_edge_hover(1919, 560), None);
+    assert!(t.e.capture.is_some(), "停稳后补查应开始边缘捕获");
+}
+
+/// 快速甩到右边后停住再滚轮：捕获在停稳时才开始，前面没有轨迹挡着，滚轮能命中。
+#[test]
+fn fast_flick_to_the_right_edge_then_wheel_triggers() {
+    let mut t = T::with_config(right_edge_config());
+    for y in [520, 545, 570, 590] {
+        t.to(1919, y);
+    }
+    assert!(t.e.capture.is_none(), "甩动过程中还不能开始捕获");
+    t.e.edge_pending.as_mut().unwrap().1 -= EDGE_DWELL;
+    assert_eq!(t.e.settle_edge_hover(1919, 590), None);
+    assert!(t.e.capture.is_some());
+    assert_eq!(t.wheel(-1), Verdict::Swallow);
+    assert_eq!(t.executed(), ["bright"]);
+}
+
+/// 定时补查：光标已不在驻留记录的位置（钩子漏了移动）或已暂停时作废这次驻留，
+/// 免得定时器按"还剩 0ms"空转。
+#[test]
+fn edge_hover_settle_drops_a_stale_dwell() {
+    let mut t = T::with_config(right_edge_config());
+    t.to(1919, 600);
+    t.e.edge_pending.as_mut().unwrap().1 -= EDGE_DWELL;
+    assert_eq!(t.e.settle_edge_hover(1900, 600), None, "位置变了不能触发");
+    assert!(t.e.edge_pending.is_none() && t.e.capture.is_none());
+    t.to(1919, 600);
+    t.e.edge_pending.as_mut().unwrap().1 -= EDGE_DWELL;
+    t.e.set_paused(true);
+    assert_eq!(t.e.settle_edge_hover(1919, 600), None);
+    assert!(t.e.edge_pending.is_none() && t.e.capture.is_none());
+}
+
 #[test]
 fn lost_release_does_not_wedge_the_engine() {
     let mut t = T::new(false);
@@ -3023,85 +3079,6 @@ fn an_unnamed_app_scope_titles_the_panel_with_the_file_name() {
     t.open_list();
     let p = t.panel().unwrap();
     assert_eq!((p.title.as_str(), p.named), ("chrome.exe", false));
-}
-
-// ------------------------------------------------------------ 悬浮按钮（#215）
-
-impl T {
-    /// 从悬浮按钮 (x, y) 起笔，每 10px 一个点画到 (x2, y2)；返回起笔是否成功。
-    fn floater_stroke(&mut self, (x, y): (i32, i32), (x2, y2): (i32, i32)) -> bool {
-        if !self.e.floater_begin(B::Right, x, y) {
-            return false;
-        }
-        let n = ((x2 - x).abs().max((y2 - y).abs()) / 10).max(1);
-        for i in 1..=n {
-            self.e.floater_move(x + (x2 - x) * i / n, y + (y2 - y) * i / n);
-        }
-        true
-    }
-}
-
-#[test]
-fn floater_strokes_run_right_button_gestures_on_the_foreground_app() {
-    let mut t = T::new(false);
-    assert!(t.floater_stroke((1800, 600), (1800, 900)));
-    t.e.floater_end();
-    assert_eq!(t.executed(), ["down"]);
-    assert_eq!(t.log.borrow().targets, [Some(r"C:\app\chrome.exe".to_string())]);
-    assert!(t.replays().is_empty(), "悬浮按钮不补发任何按键");
-}
-
-#[test]
-fn floater_without_a_stroke_does_nothing_and_never_replays_a_click() {
-    let mut t = T::new(false);
-    assert!(t.e.floater_begin(B::Right, 1800, 600));
-    t.e.floater_end();
-    assert!(t.executed().is_empty());
-    assert!(t.replays().is_empty());
-    assert!(t.e.capture.is_none());
-}
-
-#[test]
-fn floater_strokes_survive_pauses_longer_than_the_drag_timeout() {
-    let mut t = T::new(false);
-    assert!(t.e.floater_begin(B::Right, 1800, 600));
-    // 手指停在按钮上超过拖拽超时（测试配置 60ms）再画：不交还原生拖拽，也不补发按下
-    std::thread::sleep(Duration::from_millis(80));
-    for y in (610..=900).step_by(10) {
-        assert!(t.e.floater_move(1800, y));
-    }
-    t.e.floater_end();
-    assert_eq!(t.executed(), ["down"]);
-    assert!(t.replays().is_empty());
-}
-
-#[test]
-fn floater_does_not_start_when_paused_busy_or_on_ignored_windows() {
-    let mut t = T::new(false);
-    t.e.toggle_paused();
-    assert!(!t.e.floater_begin(B::Right, 1800, 600), "暂停时不起笔");
-    t.e.toggle_paused();
-    t.under("Shell_TrayWnd", None);
-    assert!(!t.e.floater_begin(B::Right, 1800, 600), "前台是任务栏等放行的窗口时不起笔");
-    t.under("Chrome_WidgetWin_1", Some(r"C:\app\chrome.exe"));
-    t.down(B::Right);
-    assert!(!t.e.floater_begin(B::Right, 1800, 600), "鼠标手势进行中不起笔");
-    assert!(!t.e.floater_move(1800, 700), "不是悬浮按钮的捕获，不接收它的点");
-}
-
-#[test]
-fn interrupted_floater_strokes_run_nothing() {
-    let mut t = T::new(false);
-    assert!(t.floater_stroke((1800, 600), (1800, 900)));
-    t.e.floater_cancel();
-    t.e.floater_end();
-    assert!(t.executed().is_empty());
-    // 画到一半暂停：捕获被打断，之后的点不再接收
-    assert!(t.floater_stroke((1800, 600), (1800, 700)));
-    t.e.toggle_paused();
-    assert!(!t.e.floater_move(1800, 800));
-    t.e.floater_end();
-    assert!(t.executed().is_empty());
 }
 
 // ---------------------------------------------------------------- 按住左键 + 滚轮（#217）

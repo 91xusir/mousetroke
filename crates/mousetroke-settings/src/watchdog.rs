@@ -23,12 +23,7 @@ macro_rules! log {
 
 fn append(line: std::fmt::Arguments) {
     use std::io::Write;
-    #[cfg(windows)]
     use mousetroke_win::log::{path, timestamp};
-    #[cfg(target_os = "macos")]
-    use mousetroke_mac::log::{path, timestamp};
-    #[cfg(target_os = "linux")]
-    use mousetroke_linux::system::{log_path as path, timestamp};
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path()) {
         let _ = writeln!(file, "{} {line}", timestamp());
     }

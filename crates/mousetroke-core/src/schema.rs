@@ -564,8 +564,6 @@ impl Action {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "snake_case")]
 pub struct Settings {
-    #[serde(default, skip_serializing_if = "LabsSettings::is_default")]
-    pub labs: LabsSettings,
     /// 界面语言：`auto`（跟随系统）| `zh-CN` | `en-US`。
     /// 用字符串而不是枚举：将来新增的语言写进配置后，旧版本读到不认识的值也不会解析失败。
     #[serde(default = "default_language", skip_serializing_if = "is_auto")]
@@ -715,152 +713,9 @@ impl Default for WebDav {
     }
 }
 
-/// Pure configuration. Only materialize the optional section after an edit.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct LabsSettings {
-    pub keyviz: KeyvizSettings,
-    pub pet: PetSettings,
-    /// 悬浮按钮：在它上面起笔、划出去在全屏画手势，给触屏用（#215）。仅 Windows。
-    pub floater: FloaterSettings,
-    pub excluded_apps: Vec<String>,
-    pub acknowledged: bool,
-}
-
-impl LabsSettings {
-    fn is_default(&self) -> bool { self == &Self::default() }
-
-    pub fn pet_key_mode(&self) -> KeyvizMode {
-        self.pet.key_mode.unwrap_or(self.keyviz.mode)
-    }
-}
-
-impl Default for LabsSettings {
-    fn default() -> Self {
-        Self {
-            keyviz: KeyvizSettings::default(),
-            pet: PetSettings::default(),
-            floater: FloaterSettings::default(),
-            excluded_apps: [
-                "1Password", "Bitwarden", "KeePass", "KeePassXC", "Dashlane", "Enpass",
-            ].into_iter().map(String::from).collect(),
-            acknowledged: false,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all="snake_case")]
-pub enum KeyvizMode {
-    #[default]
-    Shortcuts,
-    Controls,
-    All,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct KeyvizSettings {
-    pub enabled: bool,
-    pub mode: KeyvizMode,
-    pub clicks: bool,
-    pub wheel: bool,
-    pub collapse: bool,
-    pub position: String,
-    pub size: u8,
-    pub light: bool,
-    pub opacity: u8,
-    pub hold_ms: u32,
-    pub rows: u8,
-}
-
-impl Default for KeyvizSettings {
-    fn default() -> Self {
-        Self { enabled: false, mode: KeyvizMode::Shortcuts, clicks: false, wheel: false,
-            collapse: true, position: "bottom_left".into(), size: 1, light: false,
-            opacity: 90, hold_ms: 1200, rows: 1 }
-    }
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct PetSettings {
-    pub enabled: bool,
-    /// Older settings used the text overlay's mode for both surfaces.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub key_mode: Option<KeyvizMode>,
-    pub show_keys: bool,
-    pub show_mouse: bool,
-    pub show_pad: bool,
-    pub click_through: bool,
-    pub character: String,
-    pub mouse: String,
-    pub pad: String,
-    pub board: String,
-    pub layout: String,
-    pub enter: String,
-    pub legends: String,
-    pub size: u8,
-    pub position: String,
-    pub display: String,
-    pub offset: [i32; 2],
-}
-
-impl Default for PetSettings {
-    fn default() -> Self {
-        Self { enabled: false, key_mode: None, show_keys: true, show_mouse: true, show_pad: true, click_through: false,
-            character: "niangao-cat".into(), mouse: "milk".into(),
-            pad: "ocean".into(), board: "sky".into(), layout: "auto".into(),
-            enter: "auto".into(), legends: "auto".into(), size: 1, position: "bottom_right".into(),
-            display: String::new(), offset: [0, 0] }
-    }
-}
-
-/// 悬浮按钮（#215）。尺寸、边距都是逻辑像素。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct FloaterSettings {
-    pub enabled: bool,
-    /// 0 小 / 1 中 / 2 大，见 [`FloaterSettings::SIZES`]。
-    pub size: u8,
-    /// 空闲时的不透明度（%），20–100。
-    pub idle_opacity: u8,
-    /// 画手势时的不透明度（%），0–100。
-    pub drawing_opacity: u8,
-    /// "right"：主屏右侧中下方；"custom"：拖动过，按 `display` + `offset` 放。
-    pub position: String,
-    pub display: String,
-    pub offset: [i32; 2],
-    /// 在按钮上起笔相当于按住这个键画手势。
-    pub button: MouseButton,
-    /// 锁定位置：长按不进入移动，直接弹菜单。
-    pub locked: bool,
-    /// 自定义图片：设置页裁剪后的 PNG 图片数据（`data:image/png;base64,…`，和分组图标同一套）；空 = 默认图标。
-    pub image: String,
-}
-
-impl FloaterSettings {
-    /// 三档边长。
-    pub const SIZES: [u32; 3] = [40, 56, 72];
-    /// 外框离左、右、下屏幕边缘至少这么远：再靠边，系统的边缘滑动会先抢走触摸。
-    pub const EDGE_GAP: i32 = 24;
-
-    pub fn side(&self) -> u32 {
-        Self::SIZES[(self.size as usize).min(Self::SIZES.len() - 1)]
-    }
-}
-
-impl Default for FloaterSettings {
-    fn default() -> Self {
-        Self { enabled: false, size: 1, idle_opacity: 60, drawing_opacity: 20, position: "right".into(),
-            display: String::new(), offset: [0, 0], button: MouseButton::Right, locked: false, image: String::new() }
-    }
-}
-
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            labs: LabsSettings::default(),
             language: default_language(),
             theme: UiTheme::System,
             drag_timeout_ms: 500,
@@ -1361,18 +1216,9 @@ pub fn default_config_path() -> std::path::PathBuf {
     if let Some(dir) = portable_data_dir() {
         return dir.join("config.json");
     }
-    #[cfg(windows)]
     let base = std::env::var_os("APPDATA")
         .map(std::path::PathBuf::from)
         .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
-        .unwrap_or_else(|| ".".into());
-    #[cfg(target_os = "macos")]
-    let base = std::env::var_os("HOME")
-        .map(|h| std::path::PathBuf::from(h).join("Library/Application Support"))
-        .unwrap_or_else(|| ".".into());
-    #[cfg(not(any(windows, target_os = "macos")))]
-    let base = std::env::var_os("HOME")
-        .map(|h| std::path::PathBuf::from(h).join(".config"))
         .unwrap_or_else(|| ".".into());
     base.join("mousetroke").join("config.json")
 }
@@ -1530,15 +1376,8 @@ mod builtin_tests {
     #[test]
     fn config_path_uses_the_platform_directory() {
         use std::path::PathBuf;
-        #[cfg(windows)]
         let base = std::env::var_os("APPDATA").map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))
-            .unwrap_or_else(|| ".".into());
-        #[cfg(target_os = "macos")]
-        let base = std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support"))
-            .unwrap_or_else(|| ".".into());
-        #[cfg(not(any(windows, target_os = "macos")))]
-        let base = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config"))
             .unwrap_or_else(|| ".".into());
         assert_eq!(default_config_path(), base.join("mousetroke/config.json"));
     }
@@ -1596,8 +1435,8 @@ mod builtin_tests {
     fn builtin_config_is_complete_and_valid() {
         let cfg = Config::builtin();
         let bindings: Vec<&Binding> = cfg.all_bindings().collect();
-        // Linux 只放已实现的动作，没有屏幕边缘和键盘组合
-        assert!(bindings.len() >= if cfg!(target_os = "linux") { 30 } else { 40 }, "内置手势太少：{}", bindings.len());
+        // 内置手势数量下限（Windows 全量内置）
+        assert!(bindings.len() >= 40, "内置手势太少：{}", bindings.len());
         for b in &bindings {
             let key = b.name_key.as_deref().unwrap_or_else(|| panic!("{} 缺少 name_key", b.name));
             assert!(crate::i18n::try_t(key).is_some(), "缺少词条 {key}");

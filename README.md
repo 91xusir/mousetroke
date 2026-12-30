@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml/badge.svg)](https://github.com/eiaao/mousetroke/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/eiaao/mousetroke?include_prereleases)](https://github.com/eiaao/mousetroke/releases/latest) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) ![Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0098d9) [![Mousetroke on OSSDrop](https://ossdrop.com/badge/mousetroke)](https://ossdrop.com/tool/mousetroke)
 
-**Free, open-source mouse gestures for Windows and macOS (beta).** Hold the right button and draw — `←` goes
+**Free, open-source mouse gestures for Windows.** Hold the right button and draw — `←` goes
 back, `↓→` closes the tab, `↙` minimizes the window. Push the cursor into a screen corner for
 the Start menu, or scroll along the top edge to change the volume. A plain right-click still
 opens the context menu.
@@ -28,7 +28,6 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
 - Config sync over WebDAV: keep a copy of the configuration on Jianguoyun or another WebDAV server and
   download it on another computer; the uploaded copy leaves out the account and app password
 - Show or hide the trail, the direction arrows and the gesture name separately, with a live preview
-- [Experimental features](docs/guide/en/labs.md) include optional keystroke overlays and a desktop pet with interchangeable gear
 - Pauses automatically for fullscreen games, video and presentations, with global and per-app controls; `Win+Esc` pauses any time
 - About 19 MB of memory; a single exe (≈16 MB) or a portable zip; 11 interface languages
 
@@ -73,68 +72,6 @@ cargo test --workspace       :: engine, importer, i18n and settings tests
 
 The [website](https://mousetroke.com/) is maintained and deployed from a separate repository.
 Its changelog reads `CHANGELOG.md` from this repository's `main` branch on raw.githubusercontent.com.
-
-## macOS beta
-
-[Download Mac beta](https://github.com/eiaao/mousetroke/releases/latest/download/Mousetroke.dmg):
-macOS 11+, Apple silicon and Intel in one universal app. Compare its SHA-256 with the
-same release's `SHA256SUMS.txt` (which also lists the Windows exe). Mirror:
-[Mousetroke.dmg](https://dl.mousetroke.com/latest/Mousetroke.dmg).
-
-1. Open the DMG, drag **Mousetroke** into **Applications**, then open it. If opened from the
-   DMG, choose **Move to Applications** to install and reopen it there (or in `~/Applications`
-   if the shared folder is not writable). Quit an older copy before replacing it.
-2. The beta is self-signed and **not notarized**. If macOS blocks it, use **System Settings →
-   Privacy & Security → Open Anyway**; on older macOS, **right-click → Open**. A newly
-   browser-downloaded copy may need this step again. In-app updates avoid the repeated prompt.
-3. Follow setup and click **Grant…** to allow **Accessibility**. This lets Mousetroke see
-   mouse gestures, control windows and send keyboard shortcuts. Setup shows **Ready** once
-   the engine’s event taps are active, then a short guide.
-   Try holding the right button and drawing `←` in a window. You can skip and grant later
-   from the menu bar. **Screen Recording is not required**.
-
-The engine checks permissions with a fresh, silent probe every two seconds, including while
-gestures work, so revoking access is detected too. If Accessibility is enabled but listening
-or event taps still fail after a few seconds, setup and the menu bar offer **Input Monitoring**
-as a fallback for older macOS versions. Enable it only when asked. Setup can restart the engine
-once automatically and offers **Restart Mousetroke** if needed, keeping settings open.
-
-About supports manual update checks, release notes and **Update now**: the app downloads the
-DMG, verifies SHA-256, bundle identity, version and the current certificate's designated
-requirement, then replaces the running bundle and restarts. The old app goes to Trash after
-the engine and settings exit. Failed replacement or restart handoff restores the old bundle.
-In-app downloads have no browser quarantine, so updates avoid a second Gatekeeper prompt.
-The signing identity and installation path stay the same to retain permissions.
-**Download manually** remains available if the folder is not writable or updating fails;
-browser downloads may require Open Anyway again. Preferences controls daily checking,
-and a new-version menu item opens About. See the [Mac update acceptance recipe](crates/mousetroke-mac/README.md#in-app-update-acceptance-on-the-mac-mini).
-
-Uninstall: quit from the menu bar, delete `Mousetroke.app`,
-`~/Library/Application Support/mousetroke` and `~/Library/Logs/mousetroke`, then remove
-Mousetroke from login items in System Settings.
-
-See the [macOS guide](crates/mousetroke-mac/README.md) for build/sign/DMG commands,
-release secrets, supported actions and the real-Mac acceptance checklist.
-
-## Linux trial
-
-Kubuntu 26.04 only (Plasma 6.6 or later, Wayland, 64-bit). This is a trial with fewer features than
-the Windows version.
-
-**Installing means accepting a mouse permission**: any program run by users logged in at this computer,
-not just Mousetroke, can then read the mouse and simulate mouse and keyboard input. Reading the
-keyboard is not included, and uninstalling revokes the permission. Don't install if you can't accept this.
-
-Download `mousetroke_amd64.deb` from the [latest release](https://github.com/eiaao/mousetroke/releases/latest)
-([mirror](https://dl.mousetroke.com/latest/mousetroke_amd64.deb)) and run this in the download folder:
-
-```bash
-sudo apt install ./mousetroke_amd64.deb
-```
-
-You can also double-click the file and click **Install** in Discover. To update, run the same command with the new file. To uninstall, run `sudo apt remove mousetroke`; your
-settings are kept. If you installed with the script before, uninstall that copy first: see the
-[Linux guide](crates/mousetroke-linux/README.md) (in Chinese), which also lists features and known limits.
 
 ## Security
 

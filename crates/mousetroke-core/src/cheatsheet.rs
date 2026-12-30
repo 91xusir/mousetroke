@@ -250,29 +250,8 @@ pub fn pattern_text(pattern: &[Step]) -> Option<String> {
     Some(parts.join(" "))
 }
 
-/// 键盘键名，与设置界面的 `vkName` 一致；macOS 的修饰键用 ⌃⇧⌥⌘（同 `modName`）。
+/// 键盘键名，与设置界面的 `vkName` 一致。
 fn key_name(vk: u16) -> String {
-    if cfg!(target_os = "macos") {
-        let symbol = match vk {
-            0x10 | 0xa0 | 0xa1 => "⇧",
-            0x11 | 0xa2 | 0xa3 => "⌃",
-            0x12 | 0xa4 | 0xa5 => "⌥",
-            0x5b | 0x5c => "⌘",
-            0x08 => "⌫",
-            0x0d => "↩",
-            0x1b => "⎋",
-            0x25 => "←",
-            0x26 => "↑",
-            0x27 => "→",
-            0x28 => "↓",
-            0x2e => "⌦",
-            0x09 => "⇥",
-            _ => "",
-        };
-        if !symbol.is_empty() {
-            return symbol.into();
-        }
-    }
     let named = match vk {
         0x10 => "key.shift",
         0x11 => "key.ctrl",
@@ -427,7 +406,7 @@ mod tests {
         let x1 = Step::Press { key: PatternKey::Mouse(MouseButton::X1) };
         let ctrl = Step::Press { key: PatternKey::Keyboard(0x11) };
         let shift = Step::Press { key: PatternKey::Keyboard(0x10) };
-        let (c, s) = if cfg!(target_os = "macos") { ("⌃", "⇧") } else { (t("key.ctrl"), t("key.shift")) };
+        let (c, s) = (t("key.ctrl"), t("key.shift"));
         let x1_name = t("button.x1");
         assert_eq!(pattern_text(&[x1.clone(), ctrl.clone()]).unwrap(), format!("{c} {x1_name}"));
         assert_eq!(pattern_text(&[x1.clone(), ctrl, shift, trace(&[0, 0, 0, 50])]).unwrap(), format!("{c} {s} {x1_name} ↓"));

@@ -1,6 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Mousetroke
-Icon=org.mousetroke.Mousetroke
-Exec=/usr/bin/mousetroke-settings
-NoDisplay=true

@@ -115,7 +115,7 @@ pub fn group_templates_for(platform: crate::caps::Platform) -> &'static [GroupTe
 }
 
 pub fn disable_suggestions() -> &'static [(&'static str, &'static str, PresetCategory)] {
-    if cfg!(target_os = "macos") { MAC_DISABLE_SUGGESTIONS } else { DISABLE_SUGGESTIONS }
+    DISABLE_SUGGESTIONS
 }
 
 /// 程序（exe 名或完整路径）在建议清单里时，返回它显示名的词条键（preset.app.*）。
@@ -135,13 +135,8 @@ mod tests {
     #[test]
     fn preset_name_keys_match_catalog() {
         // 键名生成规则必须和 build.rs / i18n 词条一致，这里抽查几个
-        if cfg!(target_os = "macos") {
-            assert_eq!(name_key("com.vmware.fusion"), Some(keys::PRESET_APP_FUSION));
-            assert_eq!(name_key("ORG.BLENDERFOUNDATION.BLENDER"), Some(keys::PRESET_APP_BLENDER));
-        } else {
-            assert_eq!(name_key("C:\\Program Files\\Cinema 4D.exe"), Some(keys::PRESET_APP_CINEMA_4D));
-            assert_eq!(name_key("MSTSC.EXE"), Some(keys::PRESET_APP_MSTSC));
-        }
+        assert_eq!(name_key("C:\\Program Files\\Cinema 4D.exe"), Some(keys::PRESET_APP_CINEMA_4D));
+        assert_eq!(name_key("MSTSC.EXE"), Some(keys::PRESET_APP_MSTSC));
         assert_eq!(name_key("chrome.exe"), None);
         // 每个键都真实存在于词条库（不断言具体译文：当前语言是进程全局，别的测试会切换它）
         for (_, k, cat) in DISABLE_SUGGESTIONS.iter().chain(MAC_DISABLE_SUGGESTIONS) {

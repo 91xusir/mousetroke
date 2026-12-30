@@ -20,7 +20,6 @@ tauri-build = { version = "2.7.3", features = [] }
 
 [dependencies]
 mousetroke-core = { path = "../mousetroke-core" }
-mousetroke-labs = { path = "../mousetroke-labs" }
 tauri = { version = "2.12.4", features = [] }
 # 设置窗口单实例：第二次打开把参数（如 --about）转交给已有窗口
 tauri-plugin-single-instance = "2.5.4"
@@ -37,13 +36,3 @@ custom-protocol = ["tauri/custom-protocol"]
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true }
 mousetroke-win = { path = "../mousetroke-win" }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-mousetroke-mac = { path = "../mousetroke-mac" }
-objc2 = "=0.6.5"
-objc2-foundation = { version = "=0.3.2", default-features = false, features = ["std", "NSArray", "NSString", "NSURL", "NSBundle", "NSData", "NSDictionary", "NSError", "NSFileManager", "NSProcessInfo"] }
-objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["std", "NSWorkspace", "NSRunningApplication", "NSApplication", "NSImage", "NSImageRep", "NSBitmapImageRep", "NSWindow", "NSPanel", "NSView", "NSTextField", "NSText", "NSControl", "NSCell", "NSResponder", "NSColor", "NSFont", "NSCursor", "NSEvent", "NSScreen", "NSGraphics", "NSPasteboard"] }
-objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFArray", "CFDictionary", "CFNumber"] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-mousetroke-linux = { path = "../mousetroke-linux" }

@@ -113,11 +113,9 @@ impl Host for SystemHost {
         std::thread::spawn(move || if click { input::replay_click(btn) } else { input::replay_down(btn) });
     }
     fn execute(&self, action: Action, target: Option<Target>, vars: Vars, pos: (i32, i32)) {
-        crate::labs::gesture(&action);
         std::thread::spawn(move || execute(action, target.map(Into::into), vars, pos));
     }
     fn release_then_execute(&self, action: Option<Action>, target: Option<Target>, mut vars: Vars, pos: (i32, i32), btn: MouseButton) {
-        if let Some(a) = &action { crate::labs::gesture(a); }
         std::thread::spawn(move || {
             let (platform, lang) = (mousetroke_core::caps::Platform::Windows, mousetroke_core::i18n::lang());
             if let Some((action, command)) = action.clone().and_then(|a| vars::clipboard_command(&a, platform, lang).map(|c| (a, c))) {
@@ -166,7 +164,7 @@ impl Host for SystemHost {
     fn panel_area(&self, x: i32, y: i32) -> mousetroke_core::panel::Area {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::Screens, 0);
         // 物理像素坐标：逻辑像素乘显示器缩放即屏幕坐标，也是绘制像素
-        let screens = crate::labs::window::screens();
+        let screens = crate::screen::all();
         let screen = screens.iter().find(|s| s.contains([x, y])).or_else(|| screens.iter().find(|s| s.primary)).unwrap_or(&screens[0]);
         let [l, t, r, b] = screen.area;
         mousetroke_core::panel::Area { work: (l, t, r - l, b - t), unit: screen.scale, scale: screen.scale }

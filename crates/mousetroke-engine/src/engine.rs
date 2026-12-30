@@ -137,8 +137,6 @@ struct Capture {
     /// 按下触发键时已按住的修饰键（Ctrl/Shift/Alt，不分左右）：优先匹配“触发键 + 修饰键”开头的手势，
     /// 没有这样的手势时照旧按不带修饰键匹配（#72）。
     mods: Vec<PatternKey>,
-    /// 从悬浮按钮起笔（#215）：作用在前台程序；没画出手势时不补发点击，按住不动也不交还原生拖拽。
-    floater: bool,
 }
 
 type Steps = Vec<mousetroke_core::schema::Step>;
@@ -291,8 +289,8 @@ pub struct Engine {
     recent_replays: VecDeque<Instant>,
     /// 上次涂鸦彩蛋扔炸弹的时刻（冷却用）。
     last_scribble_bomb: Option<Instant>,
-    /// 驻留中的边角：(边角, 开始时刻, 所在屏幕)。
-    edge_pending: Option<(u8, Instant, ScreenRect)>,
+    /// 驻留中的边角：(边角, 开始停稳的时刻, 所在屏幕, 停稳时的光标位置)。
+    edge_pending: Option<(u8, Instant, ScreenRect, (i32, i32))>,
     /// 显示器矩形缓存（启动与布局变化时刷新）。
     screens: Vec<ScreenRect>,
     /// 边角触发/取消后需先离开所有边缘才重新武装。
@@ -439,6 +437,68 @@ impl Engine {
         }
     }
 
+    /// 边缘驻留还差多久补查：有驻留检查且空闲时返回剩余时间（到期为 0），否则 None。
+    /// Windows 托盘据此设置一次性定时器：光标撞到屏幕边界停住后系统不再发移动事件，
+    /// 不补这一次，快速移到边/角停住就等不到驻留期满。
+    pub fn edge_dwell_in(&self) -> Option<Duration> {
+        if self.paused || self.capture.is_some() {
+            return None;
+        }
+        let (_, since, _, _) = self.edge_pending?;
+        Some(EDGE_DWELL.saturating_sub(since.elapsed()))
+    }
+
+    /// 边缘驻留到期补查（Windows 托盘的一次性定时器调用）：光标仍停在原处、仍贴着同一条边
+    /// 才把驻留算满；否则作废这次驻留。返回下一次补查还要等多久（None = 不必再定时）。
+    pub fn settle_edge_hover(&mut self, x: i32, y: i32) -> Option<Duration> {
+        if self.paused || self.capture.is_some() {
+            self.edge_pending = None;
+            return None;
+        }
+        let (_, _, _, pos) = self.edge_pending?;
+        // 钩子没收到最后这次移动（或光标已被挪走）：这次驻留作废，等下一次移动重新计时。
+        // 也避免定时器按"还剩 0ms"反复空转。
+        if pos != (x, y) || self.last_pos != (x, y) {
+            self.edge_pending = None;
+            return None;
+        }
+        if self.complete_edge_dwell(x, y) {
+            return None;
+        }
+        match self.edge_pending {
+            Some((_, since, _, _)) if since.elapsed() < EDGE_DWELL => Some(EDGE_DWELL.saturating_sub(since.elapsed())),
+            // 到期仍未触发（全屏暂停等）：作废，免得定时器空转
+            Some(_) => {
+                self.edge_pending = None;
+                None
+            }
+            None => None,
+        }
+    }
+
+    /// 光标停在驻留记录的位置上且已停够 [`EDGE_DWELL`]：进入边缘捕获，返回是否开始。
+    fn complete_edge_dwell(&mut self, x: i32, y: i32) -> bool {
+        let Some((e, since, screen, pos)) = self.edge_pending else { return false };
+        if pos != (x, y) || since.elapsed() < EDGE_DWELL || self.fullscreen_paused() {
+            return false;
+        }
+        if edge::edge_at_screens(x, y, &self.screens) != Some((e, screen)) {
+            return false;
+        }
+        self.edge_pending = None;
+        self.start_edge_capture(e, screen, x, y);
+        true
+    }
+
+    /// 按下/滚轮到达时驻留已满：先补上这次驻留，免得这一下输入落空
+    /// （光标停在边上等驻留期满时用户已经拨了滚轮）。
+    fn settle_edge_before_input(&mut self, x: i32, y: i32) {
+        if self.capture.is_some() || self.edge_disarmed {
+            return;
+        }
+        self.complete_edge_dwell(x, y);
+    }
+
     /// 淡出动画一帧（overlay 窗口 WM_TIMER 驱动）。
     pub fn overlay_tick(&mut self) {
         self.overlay.tick_fade();
@@ -565,6 +625,12 @@ impl Engine {
         }
         if matches!(ev, InputEvent::MouseDown { .. } | InputEvent::Wheel(_) | InputEvent::KeyDown(_)) {
             self.resume_edge();
+        }
+        // 走到边/角后不再有移动事件（快速甩到边上停住）：按下/滚轮到达时若驻留已满，先补满再处理它
+        match ev {
+            InputEvent::MouseDown { x, y, .. } => self.settle_edge_before_input(x, y),
+            InputEvent::Wheel(_) => self.settle_edge_before_input(self.last_pos.0, self.last_pos.1),
+            _ => {}
         }
         match ev {
             InputEvent::MouseDown { btn, x, y } => self.on_mouse_down(btn, x, y),
@@ -790,7 +856,7 @@ impl Engine {
         // 按住触发键不动超时 → 补发按下，此后放行（保留原生拖拽）。已开始移动则不再超时；
         // 这次按住已执行过滚轮等手势也不再超时：按住右键来回滚动调缩放时手一抖就失效（#199）
         // 当前程序有接得上的侧键长按也不交还：按住等长按时手一抖，长按就没了（#209）
-        if !cap.floater && !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods && !awaiting_long {
+        if !cap.moved && !cap.consumed && cap.is_plain_click() && cap.started.elapsed() > drag_timeout && !awaiting_mods && !awaiting_long {
             let b = cap.button().unwrap();
             crate::log!("{b:?} 按住不动超过 {}ms，交还原生拖拽", drag_timeout.as_millis());
             cap.state = CaptureState::Passthrough;
@@ -1092,6 +1158,11 @@ impl Engine {
     }
 
     /// 无捕获时的屏幕边/角检测（驻留防误触；触发后离开边缘才重新武装）。
+    ///
+    /// 驻留要求光标在边上**停稳**：位置一变就重新计时。快速把鼠标甩到边界时指针还在动，
+    /// 若按"第一次进入边缘区域"起算，驻留会在仍在移动时满了，捕获以一个还在甩动的状态开始，
+    /// 甩动余下的位移被记成轨迹，随后的滚轮/按键就接不上「边角 + 滚轮」这类手势
+    /// （快速甩到右边时右边+滚轮失效，慢慢移过去却可以）。
     fn detect_edge(&mut self, x: i32, y: i32) {
         if self.edge_triggers.is_empty() {
             return;
@@ -1106,13 +1177,16 @@ impl Engine {
         }
         let now = Instant::now();
         match (at.filter(|(e, _)| self.edge_triggers.contains(e)), self.edge_pending) {
-            (Some((e, screen)), Some((pending, since, pending_screen))) if pending == e && pending_screen == screen => {
+            (Some((e, screen)), Some((pending, since, pending_screen, pos)))
+                if pending == e && pending_screen == screen && pos == (x, y) =>
+            {
                 if now.duration_since(since) >= EDGE_DWELL && !self.fullscreen_paused() {
                     self.edge_pending = None;
                     self.start_edge_capture(e, screen, x, y);
                 }
             }
-            (Some((e, screen)), _) => self.edge_pending = Some((e, now, screen)),
+            // 刚进边缘区域，或还在沿边移动：从当前位置重新计满驻留
+            (Some((e, screen)), _) => self.edge_pending = Some((e, now, screen, (x, y))),
             (None, _) => self.edge_pending = None,
         }
     }
@@ -1154,7 +1228,6 @@ impl Engine {
             consumed: false,
             as_button: None,
             mods,
-            floater: false,
         });
     }
 
@@ -1209,50 +1282,6 @@ impl Engine {
         self.capture = None;
         self.live_label = None;
         self.target = None;
-    }
-
-    /// 悬浮按钮起笔（#215）：按 `btn` 触发的手势开始捕获，作用在前台程序。
-    /// 已在捕获、暂停、全屏暂停、前台是本程序或禁用了手势的程序时不开始，返回 `false`。
-    pub fn floater_begin(&mut self, btn: MouseButton, x: i32, y: i32) -> bool {
-        if self.paused || self.capture.is_some() || self.fullscreen_paused() {
-            return false;
-        }
-        let Some(target) = self.host.foreground_target() else {
-            return false;
-        };
-        if self.host.ignore_target(&target) || matcher::gestures_off(&self.cfg, target.is_desktop, target.exe.as_deref()) {
-            return false;
-        }
-        crate::log!("悬浮按钮起笔 ({x},{y})，按 {btn:?} 手势捕获：{}", target.exe.as_deref().map(matcher::file_name).unwrap_or(&target.class));
-        self.start_capture_at(Trigger::Button(btn), x, y, target);
-        if let Some(cap) = &mut self.capture {
-            cap.floater = true;
-        }
-        true
-    }
-
-    /// 悬浮按钮起笔后的新点；捕获已被打断（暂停、显示器变化等）时返回 `false`。
-    pub fn floater_move(&mut self, x: i32, y: i32) -> bool {
-        if !self.capture.as_ref().is_some_and(|c| c.floater) {
-            return false;
-        }
-        self.on_mouse_move(x, y);
-        true
-    }
-
-    /// 悬浮按钮上起笔的手指抬起：识别并执行。
-    pub fn floater_end(&mut self) {
-        if let Some(Trigger::Button(btn)) = self.capture.as_ref().filter(|c| c.floater).map(|c| c.trigger) {
-            self.on_mouse_up(btn);
-        }
-    }
-
-    /// 悬浮按钮的这一笔被系统打断：不识别、不执行。
-    pub fn floater_cancel(&mut self) {
-        if self.capture.as_ref().is_some_and(|c| c.floater) {
-            crate::log!("悬浮按钮的笔画被打断，取消");
-            self.abort_capture();
-        }
     }
 
     /// 超长笔画立即清除；已吞下的按键仍等到释放，避免把孤立的抬起交给应用。
@@ -1577,9 +1606,6 @@ impl Engine {
             _ => {
                 if cap.consumed {
                     // 期间执行过动作（连续滚轮等）：静默结束
-                } else if cap.floater && cap.is_plain_click() {
-                    // 悬浮按钮上没画出笔画：没有可补发的点击
-                    self.end_visuals(false);
                 } else if cap.is_plain_click() {
                     // 纯点击 → 工作线程补发，保留右键菜单等正常语义
                     let b = cap.button().unwrap();
@@ -1743,14 +1769,13 @@ impl Engine {
             Some(scope) => scope.disabled = true,
             None => {
                 let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or_default();
-                // Windows 按文件名匹配（与设置界面添加程序一致），Mac 用程序身份
-                let rule = if cfg!(target_os = "windows") { name.clone() } else { exe.to_string() };
+                // Windows 按文件名匹配（与设置界面添加程序一致）
                 cfg.scopes.push(Scope {
                     id: format!("app-{stamp}"),
                     name: name.clone(),
                     name_key: None,
                     kind: ScopeKind::App,
-                    app: Some(AppMatch::new(rule)),
+                    app: Some(AppMatch::new(name.clone())),
                     special: None,
                     members: Vec::new(),
                     icon: None,

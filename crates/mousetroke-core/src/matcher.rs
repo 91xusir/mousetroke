@@ -340,7 +340,7 @@ pub fn modifier_class(vk: u16) -> Option<u16> {
 /// 设置界面的 `ignoreKeyConflicts` 用同一规则提示。
 pub fn active_ignore_keys(cfg: &Config) -> Vec<u16> {
     let used = |key: u16| {
-        (key != 0x5B || cfg!(target_os = "macos"))
+        key != 0x5B
             && cfg.scopes.iter().filter(|s| !s.disabled).flat_map(|s| &s.bindings).any(|b| {
                 !b.disabled
                     && matches!(b.pattern.first(), Some(Step::Press { key: PatternKey::Mouse(btn) }) if *btn != MouseButton::Left)

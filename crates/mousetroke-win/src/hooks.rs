@@ -78,7 +78,9 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
     crate::log::init();
     crate::watchdog::install_crash_logging();
     crate::log!("Mousetroke {} 启动（pid {}）", env!("CARGO_PKG_VERSION"), std::process::id());
-    // 每显示器 DPI 感知：钩子坐标与虚拟屏度量保持物理像素一致
+    // 兜底：manifest（build.rs）已声明 PerMonitorV2，进程启动即生效；这里再调一次无害
+    // （已被 manifest 设定时返回失败，忽略）。注意 DPI 感知只统一逻辑/物理像素，
+    // 并不裁剪 WH_MOUSE_LL 的原始越界坐标，那是 clamp_to_desktop 的职责。
     unsafe {
         let _ = windows::Win32::UI::HiDpi::SetProcessDpiAwarenessContext(
             windows::Win32::UI::HiDpi::DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
@@ -102,10 +104,6 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
     if let Some(path) = cfg_path { crate::update::start_automatic(path, update_check, update_notify); }
 
     install_hooks()?;
-    crate::engine::with_engine(|e| crate::labs::configure(e.config(), crate::tray::cfg_path()));
-    if let Some(cfg) = crate::engine::with_engine(|e| e.config().clone()) {
-        crate::floater::configure(&cfg, crate::tray::cfg_path());
-    }
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");
     unsafe {
         let mut msg = MSG::default();
@@ -114,7 +112,6 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
             DispatchMessageW(&msg);
         }
     }
-    crate::labs::stop();
     crate::watchdog::stop();
     unhook();
     crate::log!("引擎退出");
@@ -351,10 +348,16 @@ fn forward(ev: InputEvent, injected: bool, code: i32, wparam: WPARAM, lparam: LP
     // try_borrow_mut：若在回调内被系统重入（如 SendInput 同步分发），
     // 直接放行该事件，绝不在 extern "system" 里 panic（会 abort 整个进程）。
     let t0 = std::time::Instant::now();
-    let verdict = crate::engine::with_engine(|e| e.handle_input(ev, injected));
+    let handled = crate::engine::with_engine(|e| {
+        let verdict = e.handle_input(ev, injected);
+        (verdict, e.edge_dwell_in())
+    });
+    // 撞到屏幕边界后不再有移动事件：按剩余驻留时间设置一次性定时器，到期补查边缘
+    if let Some((_, left)) = handled {
+        crate::tray::sync_edge_timer(left);
+    }
+    let verdict = handled.map(|(verdict, _)| verdict);
     let swallow = verdict == Some(Verdict::Swallow);
-    // The original injected argument is engine-specific. Labs reads the raw LL flags.
-    crate::labs::observe(ev, swallow, injected, lparam);
     // 回调太慢会被系统判超时：事件不等我们的结果就放行（右键菜单/点击错乱的根源），记下来
     let ms = t0.elapsed().as_millis();
     if ms >= 20 {
@@ -387,7 +390,9 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     let _stage = crate::watchdog::enter(crate::watchdog::Stage::MouseHook, wparam.0 as u32);
 
     use mousetroke_core::schema::MouseButton as B;
-    let (x, y) = (info.pt.x, info.pt.y);
+    // 低级钩子给的是未裁剪坐标（可超出屏幕），统一裁剪后再交给引擎，
+    // 与 GetCursorPos 保持同一坐标空间
+    let (x, y) = crate::input::clamp_to_desktop(info.pt.x, info.pt.y);
     // LL 钩子的 wparam 只是消息号；XBUTTON 编号与滚轮 delta 在 mouseData 高字
     let hi = (info.mouseData >> 16) as u16;
     let xbtn = || if hi == XBUTTON1 { B::X1 } else { B::X2 };
@@ -405,10 +410,6 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
         WM_MOUSEWHEEL => InputEvent::Wheel(-(hi as i16 as i32).signum()),
         _ => return CallNextHookEx(None, code, wparam, lparam),
     };
-    // 落在悬浮按钮上的左键、右键由按钮窗口自己处理，不交给引擎（#215）
-    if crate::floater::claims(&ev) {
-        return CallNextHookEx(None, code, wparam, lparam);
-    }
     if matches!(ev, InputEvent::MouseDown { .. }) {
         let _stage = crate::watchdog::enter(crate::watchdog::Stage::SyncDisplay, 0);
         crate::engine::sync_display();
@@ -435,13 +436,7 @@ unsafe extern "system" fn kbd_proc(code: i32, wparam: WPARAM, lparam: LPARAM) ->
     }
     let _stage = crate::watchdog::enter(crate::watchdog::Stage::KeyboardHook, wparam.0 as u32);
     if (wparam.0 as u32) == WM_KEYDOWN || (wparam.0 as u32) == WM_SYSKEYDOWN {
-        return forward(
-            InputEvent::KeyDown(info.vkCode as u16),
-            false,
-            code,
-            wparam,
-            lparam,
-        );
+        return forward(InputEvent::KeyDown(info.vkCode as u16), false, code, wparam, lparam);
     }
     if (wparam.0 as u32) == WM_KEYUP || (wparam.0 as u32) == WM_SYSKEYUP {
         return forward(InputEvent::KeyUp(info.vkCode as u16), false, code, wparam, lparam);

@@ -101,7 +101,7 @@ pub(super) fn text_layout(text: &str, px: i32) -> Option<std::rc::Rc<TextLayout>
 /// 用 GDI 排版并画出文字遮罩：白字画在黑底上，取亮度当不透明度。用灰度抗锯齿，
 /// 不用 ClearType（彩色边缘叠到截图上会发花）。字体跟界面语言走。
 fn render_text(text: &str, px: i32) -> Option<TextLayout> {
-    use crate::labs::window::Dib;
+    use crate::dib::Dib;
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{COLORREF, SIZE};
     use windows::Win32::Graphics::Gdi::*;

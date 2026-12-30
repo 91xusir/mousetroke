@@ -1,5 +1,5 @@
 //! 「显示手势列表」面板的绘制（#210）：tiny-skia 画底色、阴影、悬停、缩略图和滚动条，
-//! 文字只记录位置，由各平台用系统字体画（同按键显示、桌宠）。布局来自 `mousetroke_core::panel`。
+//! 文字只记录位置，由面板窗口用系统字体画。布局来自 `mousetroke_core::panel`。
 
 use mousetroke_core::cheatsheet::{glyph, Glyph, GroupKind};
 use mousetroke_core::i18n::{t, tf};

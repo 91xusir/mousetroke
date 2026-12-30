@@ -2,6 +2,24 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
+## Unreleased
+
+### English
+
+- Mousetroke is now Windows-only: macOS and Linux support has been removed, and macOS beta and Linux trial builds are no longer provided.
+- Removed experimental features: the desktop pet, the key viewer and the floating button. Existing configurations still load; these sections are ignored.
+- Fixed edge gestures such as right edge + wheel not triggering when the pointer is moved quickly to a screen edge. This applies to every screen edge.
+- Declared Per-Monitor V2 DPI awareness in the executable manifest so pointer coordinates stay consistent on displays with different scaling.
+- Removed unused dependencies and platform-specific code, making the program smaller.
+
+### 中文
+
+- Mousetroke 现在只支持 Windows：已移除 macOS 和 Linux 支持，不再提供 macOS 测试版和 Linux 试用版。
+- 移除实验性功能：桌面宠物、按键显示和悬浮按钮。已有配置仍可正常加载，这些配置项会被忽略。
+- 修复快速把鼠标移到屏幕边缘时“右边 + 滚轮”等边缘手势不触发的问题，同样适用于其他屏幕边缘。
+- 在程序清单中声明 Per-Monitor V2 DPI 感知，修复不同缩放比例的显示器上指针坐标不一致的问题。
+- 移除未使用的依赖和平台相关代码，程序体积更小。
+
 ## 0.4.14 — 2026-12-27
 
 ### English

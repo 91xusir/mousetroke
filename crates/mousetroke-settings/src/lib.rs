@@ -2,7 +2,7 @@
 //!
 //! 独立进程、按需打开、关掉即退（常驻引擎不含 WebView，保持低占用）。
 //! 只读写原生 `config.json`（原子写入），引擎轮询 mtime 热加载——两个进程之间
-//! Windows 更新通过托盘消息交接，macOS 通过 PID 退出请求交接；关于页请求由平台层传递。
+//! 更新通过托盘消息交接；关于页请求由平台层传递。
 //! 配置语义复用 mousetroke-core。
 //!
 //! 以库的形式编进 `mousetroke`（`mousetroke settings [配置路径]` 启动本界面进程）：
@@ -11,8 +11,6 @@
 mod diagnostics;
 mod watchdog;
 mod platform;
-#[cfg(target_os = "macos")]
-mod mac_permissions;
 use platform::{engine_exe, engine_status, icons, picker};
 
 use std::collections::BTreeMap;
@@ -31,17 +29,12 @@ use tauri::{Emitter, Manager, State, WebviewWindow};
 
 /// 启动参数或其他实例请求打开关于页；界面初始化时取一次，之后改用 show-about 事件。
 static ABOUT: AtomicBool = AtomicBool::new(false);
-#[cfg(target_os = "macos")]
-static SETUP: AtomicBool = AtomicBool::new(false);
 
-/// 打开关于页并把窗口带到前台（第二次启动、Mac 应用菜单共用）。
+/// 打开关于页并把窗口带到前台（第二次启动共用）。
 pub(crate) fn show_window(app: &tauri::AppHandle, about: bool) {
     if about {
         ABOUT.store(true, Ordering::Release);
         let _ = app.emit("show-about", ());
-    } else {
-        #[cfg(target_os = "macos")]
-        let _ = app.emit("show-settings", ());
     }
     focus_window(app);
 }
@@ -80,10 +73,6 @@ struct AppPaths {
 #[serde(rename_all = "camelCase")]
 struct InitState {
     about: bool,
-    #[cfg(target_os = "macos")]
-    setup: bool,
-    #[cfg(target_os = "macos")]
-    permissions: mac_permissions::PermissionStatus,
     platform: &'static str,
     config_path: String,
     /// 文件不存在时为默认配置，`config_exists = false`。
@@ -192,7 +181,6 @@ fn init_state(paths: State<AppPaths>) -> InitState {
     let path = &paths.config;
     let (mut config, exists, load_error) = config_snapshot(path);
     remember_stamp(path);
-    remember_placement(&config);
     fill_app_names(&mut config);
     let system_langs = platform::system_langs();
     let resolved = i18n::resolve(&config.settings.language, &system_langs);
@@ -200,11 +188,7 @@ fn init_state(paths: State<AppPaths>) -> InitState {
     i18n::set_lang(resolved);
     InitState {
         about: take_about_request(),
-        #[cfg(target_os = "macos")]
-        setup: take_setup_request(),
-        #[cfg(target_os = "macos")]
-        permissions: mac_permissions::get_permissions(),
-        platform: if cfg!(target_os = "macos") { "macos" } else if cfg!(target_os = "linux") { "linux" } else { "windows" },
+        platform: "windows",
         config_path: path.to_string_lossy().into_owned(),
         detached_gesture_refs: config.detached_gesture_refs,
         config,
@@ -232,8 +216,7 @@ fn fill_app_names(config: &mut Config) {
 }
 
 /// 一批程序的显示名（新添加的程序用来命名作用域；取不到为 null）。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn app_names(exes: Vec<String>) -> std::collections::HashMap<String, Option<String>> {
     exes.into_iter().map(|e| {
         let name = platform::app_display_name(&e);
@@ -257,33 +240,6 @@ fn remember_stamp(path: &Path) {
     }
 }
 
-/// 悬浮按钮的位置（位置、显示器、偏移）。
-type Placement = (String, String, [i32; 2]);
-
-fn placement(config: &Config) -> Placement {
-    let f = &config.settings.labs.floater;
-    (f.position.clone(), f.display.clone(), f.offset)
-}
-
-/// 界面最近一次拿到的悬浮按钮位置（#215）。拖动按钮由引擎写盘，而按钮不抢焦点，
-/// 设置窗口收不到“回到前台”去重新载入；保存时界面没改过位置，就沿用磁盘上的。
-static UI_PLACEMENT: std::sync::Mutex<Option<Placement>> = std::sync::Mutex::new(None);
-
-fn remember_placement(config: &Config) {
-    if let Ok(mut p) = UI_PLACEMENT.lock() {
-        *p = Some(placement(config));
-    }
-}
-
-/// 界面里的位置还是上次拿到的那个（没在界面里恢复默认）→ 换成磁盘上的（可能刚被拖动过）。
-fn keep_dragged_placement(config: &mut Config, seen: Option<&Placement>, disk: Option<Placement>) {
-    let Some(disk) = disk else { return };
-    if seen == Some(&placement(config)) {
-        let f = &mut config.settings.labs.floater;
-        (f.position, f.display, f.offset) = disk;
-    }
-}
-
 /// 配置文件在设置窗口之外被改过 → 返回新内容；没变、读不到或文件损坏都返回 None（界面保持原样）。
 #[tauri::command]
 fn reload_if_changed(paths: State<AppPaths>) -> Option<Config> {
@@ -295,7 +251,6 @@ fn reload_if_changed(paths: State<AppPaths>) -> Option<Config> {
     }
     let mut config = Config::load(path).ok()?;
     *last = Some(now);
-    remember_placement(&config);
     fill_app_names(&mut config);
     Some(config)
 }
@@ -337,15 +292,12 @@ struct CssRect {
     h: f64,
 }
 
-#[cfg(not(target_os = "linux"))]
 type ScreenRect = (i32, i32, i32, i32);
 /// 最近一次的画布页面位置，窗口移动或缩放变化时据此重算屏幕位置。
-#[cfg(not(target_os = "linux"))]
 static CANVAS: std::sync::Mutex<Option<CssRect>> = std::sync::Mutex::new(None);
 
 /// 换算画布的屏幕位置并发给引擎；`css` 为 None 时沿用上次的页面位置（窗口移动、缩放变化）。
 /// 不去重：前端定时重报，丢失的消息和重启后的引擎都能自然补上。
-#[cfg(not(target_os = "linux"))]
 fn sync_canvas(window: &WebviewWindow, css: Option<Option<CssRect>>) {
     let mut state = CANVAS.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(css) = css {
@@ -366,16 +318,8 @@ fn sync_canvas(window: &WebviewWindow, css: Option<Option<CssRect>>) {
 
 /// 录制画布挂载、移动或卸载时由前端调用：画布区域内的按键不触发手势。
 #[tauri::command]
-#[cfg(not(target_os = "linux"))]
 fn set_recorder_area(rect: Option<CssRect>, window: WebviewWindow) {
     sync_canvas(&window, Some(rect));
-}
-
-/// Wayland 窗口不知道自己的屏幕位置：连同页面大小一起上报，由主程序推算。
-#[cfg(target_os = "linux")]
-#[tauri::command]
-fn set_recorder_area(rect: Option<CssRect>, page: (f64, f64)) {
-    platform::send_canvas(rect.map(|r| [r.x, r.y, r.w, r.h, page.0, page.1]));
 }
 
 /// 「试一下」：在鼠标所在的显示器上播放趣味特效（设置进程自己播，不经过引擎）。
@@ -399,14 +343,6 @@ fn save_config(paths: State<AppPaths>, config: Config) -> MsgResult<()> {
 
 fn save_config_at(path: &Path, config: &Config) -> MsgResult<()> {
     validate_config(config)?;
-    let mut config = config.clone();
-    {
-        let mut seen = UI_PLACEMENT.lock().unwrap_or_else(|e| e.into_inner());
-        let disk = Config::load(path).ok().map(|c| placement(&c));
-        let ui = placement(&config);
-        keep_dragged_placement(&mut config, seen.as_ref(), disk);
-        *seen = Some(ui);
-    }
     config.save_live(path).map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e)]))?;
     remember_stamp(path);
     Ok(())
@@ -447,9 +383,6 @@ async fn keys_capture_next() -> Result<Option<platform::keycapture::CapturedKey>
 #[tauri::command]
 fn validate_keys(keys: String) -> Option<Msg> {
     let parsed = mousetroke_core::keyseq::parse(&keys, false);
-    if parsed.as_ref().is_ok_and(|seq| !caps::keys_supported(seq, caps::Platform::CURRENT)) {
-        return Some(Msg::new(if cfg!(target_os = "linux") { keys::LINUX_SETTINGS_KEYS_UNSUPPORTED } else { keys::MAC_SETTINGS_KEYS_UNSUPPORTED }, &[]));
-    }
     parsed.err().map(|e| {
         let mut params: Vec<(&'static str, String)> = vec![("pos", (e.pos + 1).to_string()), ("reason", e.key.to_string())];
         params.extend(e.params);
@@ -639,13 +572,6 @@ async fn pick_file(window: WebviewWindow, kind: String, save: bool, title: Strin
     picked.and_then(|p| platform::picked_file(p.to_string_lossy().into_owned(), &kind))
 }
 
-/// 悬浮按钮预览（#215）：用和引擎相同的绘制代码画出按钮，返回 PNG data URL。`image` 为空或解不出时是默认图标。
-#[tauri::command]
-fn floater_preview(image: String, side: u32) -> String {
-    use mousetroke_labs::floater::{data_url, decode, render_pixmap};
-    render_pixmap(side.clamp(16, 256), decode(&image).as_ref(), false).and_then(|pm| data_url(&pm)).unwrap_or_default()
-}
-
 #[tauri::command]
 fn running_apps() -> Vec<RunningApp> {
     let mut apps = platform::running_apps();
@@ -654,15 +580,13 @@ fn running_apps() -> Vec<RunningApp> {
 }
 
 /// 已安装的程序（Windows：开始菜单快捷方式）。读快捷方式较慢，在线程池里跑。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn installed_apps() -> Vec<RunningApp> {
     platform::installed_apps()
 }
 
 /// 一批程序的图标（data URL；取不到为 null）。在线程池里跑，不卡界面。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn app_icons(exes: Vec<String>) -> std::collections::HashMap<String, Option<String>> {
     exes.into_iter().map(|e| {
         let icon = icons::icon_data_url(&e);
@@ -687,8 +611,7 @@ struct PresetApp {
 }
 
 /// 内置的"建议禁用手势"程序，并标出本机已安装的。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn preset_apps() -> Vec<PresetApp> {
     use mousetroke_core::i18n::t;
     mousetroke_core::presets::disable_suggestions()
@@ -723,8 +646,7 @@ struct GroupTemplateMember {
 }
 
 /// 新建分组时推荐的模板，成员带本机安装检测。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn group_templates() -> Vec<GroupTemplateInfo> {
     mousetroke_core::presets::group_templates_for(caps::Platform::CURRENT)
         .iter()
@@ -745,8 +667,7 @@ pub fn app_installed(identity: &str) -> bool {
 }
 
 /// 一批程序是否在这台电脑上找得到（分组成员灰显“未检测到”用）。
-#[cfg_attr(any(windows, target_os = "linux"), tauri::command(async))]
-#[cfg_attr(target_os = "macos", tauri::command)]
+#[tauri::command(async)]
 fn apps_installed(exes: Vec<String>) -> std::collections::HashMap<String, bool> {
     exes.into_iter().map(|e| {
         let found = app_installed(&e);
@@ -1111,17 +1032,6 @@ async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
 #[tauri::command]
 fn take_about_request() -> bool { ABOUT.swap(false, Ordering::AcqRel) }
 
-#[cfg(target_os = "macos")]
-#[tauri::command]
-fn take_setup_request() -> bool { SETUP.swap(false, Ordering::AcqRel) }
-
-#[cfg(target_os = "macos")]
-fn show_setup(app: &tauri::AppHandle) {
-    SETUP.store(true, Ordering::Release);
-    let _ = app.emit("show-setup", ());
-    focus_window(app);
-}
-
 /// 手动检查同样记录最新版本，让侧栏标记、提示条和托盘菜单与检查结果一致。
 #[tauri::command]
 async fn check_update(paths: State<'_, AppPaths>) -> MsgResult<platform::update::Check> {
@@ -1146,51 +1056,24 @@ fn ignore_update(version: String, paths: State<AppPaths>) -> MsgResult<()> {
         .map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e.to_string())]))
 }
 
-/// macOS 的手动下载后备入口；安装入口仍在原生侧重新解析发布信息。
+/// Windows 上更新走安装入口，没有单独的手动下载命令。
 #[tauri::command]
 async fn download_update() -> MsgResult<()> {
-    #[cfg(target_os = "macos")]
-    {
-        let url = tauri::async_runtime::spawn_blocking(platform::update::download).await
-            .map_err(|_| Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))?
-            .map_err(|e| Msg::new(e.key(), &[]))?;
-        platform::open_url(&url)
-    }
-    #[cfg(not(target_os = "macos"))]
     Err(Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))
 }
 
-/// 两个平台均在阻塞工作线程完成验证和替换，再退出设置进程交给助手重启。
+/// 在阻塞工作线程完成验证和替换，再退出设置进程交给助手重启。
 #[tauri::command]
 async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> MsgResult<()> {
-    #[cfg(windows)]
-    {
-        let exe = engine_exe().ok_or_else(|| Msg::new(keys::ERROR_ENGINE_NOT_FOUND, &[]))?;
-        let config = paths.config.clone();
-        tauri::async_runtime::spawn_blocking(move || platform::update::install(&exe, &config)).await
-            .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
-            .map_err(|e| Msg::new(e.key(), &[]))?;
-        // 新进程等待本 PID 退出；引擎也通过托盘同一退出路径停止。
-        app.exit(0);
-        Ok(())
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let config = paths.config.clone();
-        tauri::async_runtime::spawn_blocking(move || platform::update::install(&config)).await
-            .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
-            .map_err(|e| Msg::new(e.key(), &[]))?;
-        app.exit(0);
-        Ok(())
-    }
-    #[cfg(not(any(windows, target_os = "macos")))]
-    {
-        let _ = (paths, app);
-        Err(Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))
-    }
+    let exe = engine_exe().ok_or_else(|| Msg::new(keys::ERROR_ENGINE_NOT_FOUND, &[]))?;
+    let config = paths.config.clone();
+    tauri::async_runtime::spawn_blocking(move || platform::update::install(&exe, &config)).await
+        .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
+        .map_err(|e| Msg::new(e.key(), &[]))?;
+    // 新进程等待本 PID 退出；引擎也通过托盘同一退出路径停止。
+    app.exit(0);
+    Ok(())
 }
-
-mod pet_assets;
 
 /// 运行设置界面（阻塞到窗口关闭）。`config` 缺省为默认配置路径。已有设置窗口时把它带到前台后返回。
 pub fn run(config: Option<PathBuf>) {
@@ -1206,8 +1089,6 @@ pub fn run(config: Option<PathBuf>) {
     }
     mousetroke_core::i18n::init_from_config(&config, &platform::system_langs());
     ABOUT.store(std::env::args().any(|s| s == "--about"), Ordering::Release);
-    #[cfg(target_os = "macos")]
-    SETUP.store(std::env::args().any(|s| s == "--setup"), Ordering::Release);
     let handler: fn(tauri::ipc::Invoke) -> bool = tauri::generate_handler![
         init_state,
         reload_if_changed,
@@ -1238,7 +1119,6 @@ pub fn run(config: Option<PathBuf>) {
         export_config,
         pick_file,
         pick_folder,
-        floater_preview,
         recover_config,
         running_apps,
         app_names,
@@ -1254,14 +1134,6 @@ pub fn run(config: Option<PathBuf>) {
         install_update,
         download_update,
         take_about_request,
-        #[cfg(target_os = "macos")]
-        take_setup_request,
-        #[cfg(target_os = "macos")]
-        mac_permissions::get_permissions,
-        #[cfg(target_os = "macos")]
-        mac_permissions::request_permission,
-        #[cfg(target_os = "macos")]
-        mac_permissions::restart_engine,
         open_path,
         export_diagnostics,
         pick_window,
@@ -1275,16 +1147,10 @@ pub fn run(config: Option<PathBuf>) {
         update_hint,
         ignore_update,
     ];
-    let mut context = tauri::generate_context!();
-    context.assets = Box::new(pet_assets::PetAssets(context.assets));
+    let context = tauri::generate_context!();
     tauri::Builder::default()
         // 必须最先注册：已有实例时把参数转交过去并立即退出，不再创建窗口
         .plugin(tauri_plugin_single_instance::init(|app, argv, _cwd| {
-            #[cfg(target_os = "macos")]
-            if argv.iter().any(|a| a == "--setup") {
-                show_setup(app);
-                return;
-            }
             show_window(app, argv.iter().any(|a| a == "--about"));
         }))
         .manage(AppPaths { config })
@@ -1301,18 +1167,13 @@ pub fn run(config: Option<PathBuf>) {
             let w = app.get_webview_window("main").expect("main 窗口"); // i18n:allow 内部断言
             let _ = w.set_title(t(keys::UI_WINDOW_TITLE));
             // 清除上一个设置进程可能留下的画布位置；窗口移动或缩放变化时重发
-            #[cfg(target_os = "linux")]
-            platform::send_canvas(None);
-            #[cfg(not(target_os = "linux"))]
-            {
-                sync_canvas(&w, Some(None));
-                let moved = w.clone();
-                w.on_window_event(move |e| {
-                    if matches!(e, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
-                        sync_canvas(&moved, None);
-                    }
-                });
-            }
+            sync_canvas(&w, Some(None));
+            let moved = w.clone();
+            w.on_window_event(move |e| {
+                if matches!(e, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) | tauri::WindowEvent::ScaleFactorChanged { .. }) {
+                    sync_canvas(&moved, None);
+                }
+            });
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_millis(1500));
                 let _ = w.show();
@@ -1384,7 +1245,7 @@ mod tests {
         std::fs::write(&path, original).unwrap();
         let (config, exists, error) = config_snapshot(&path);
         assert!(exists && error.is_some());
-        assert!(config.all_bindings().count() >= if cfg!(target_os = "linux") { 30 } else { 40 });
+        assert!(config.all_bindings().count() >= 40);
         assert!(save_config_at(&path, &config).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
         assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
@@ -1431,7 +1292,7 @@ mod tests {
     #[test]
     fn settings_catalog_exposes_future_action_presentation_and_expansion() {
         let catalog = serde_json::to_value(action_catalog()).unwrap();
-        assert_eq!(catalog["presets"].as_array().unwrap().len(), 117);
+        assert_eq!(catalog["presets"].as_array().unwrap().len(), 114);
         assert_eq!(catalog["presets"][0]["advanced_expansion"]["windows"], true);
         assert_eq!(catalog["presets"].as_array().unwrap().iter().find(|p| p["id"] == "window.snap_left").unwrap()["advanced_expansion"]["windows"], false);
         assert_eq!(catalog["unknownActionKey"], "preset.status.unknown");
@@ -1464,30 +1325,6 @@ mod tests {
         let mut empty = Params::new();
         empty.insert("url".into(), serde_json::json!(""));
         assert_eq!(expand_preset("open.website".into(), empty, "en-US".into()).unwrap_err().key, "preset.status.invalid_param");
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn mac_key_validation_rejects_items_the_engine_cannot_execute() {
-        for keys in ["{MOUSE_LEFT}", "{F24}", "{MEDIA_STOP}", "{INS}"] {
-            assert_eq!(validate_keys(keys.into()).unwrap().key, keys::MAC_SETTINGS_KEYS_UNSUPPORTED);
-        }
-        for keys in ["#c", "%{LEFT}", "^+{F12}", "#c{SLEEP 500}#v"] {
-            assert!(validate_keys(keys.into()).is_none());
-        }
-    }
-
-    #[test]
-    fn saving_keeps_a_floater_position_dragged_while_settings_was_open() {
-        let mut ui = Config::builtin();
-        let seen = placement(&ui);
-        let dragged: Placement = ("custom".into(), "DISPLAY2".into(), [-80, 300]);
-        keep_dragged_placement(&mut ui, Some(&seen), Some(dragged.clone()));
-        assert_eq!(placement(&ui), dragged);
-        // 界面里恢复了默认：以界面为准
-        let mut reset = Config::builtin();
-        keep_dragged_placement(&mut reset, Some(&dragged), Some(dragged.clone()));
-        assert_eq!(placement(&reset), seen);
     }
 
     #[test]

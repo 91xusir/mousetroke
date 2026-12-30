@@ -1056,6 +1056,22 @@ pub fn get_cursor_pos() -> (i32, i32) {
     (pt.x, pt.y)
 }
 
+/// 把低级钩子给出的坐标限制进它所在（或离它最近）的那块显示器。
+///
+/// `WH_MOUSE_LL` 的 `pt` 是**未经裁剪**的原始位置：把鼠标快速甩到屏幕边界时它会超出屏幕
+/// （实测右边能报到 x=2112，而屏幕右边界是 1919），`GetCursorPos` 返回的却是裁剪后的位置。
+/// 两套坐标混用会让引擎把越界点当成一次移动（甩动余下的位移变成一段轨迹），
+/// 定时补查时 `last_pos` 又与光标真实位置永远对不上，边角手势的驻留于是作废。
+pub fn clamp_to_desktop(x: i32, y: i32) -> (i32, i32) {
+    let mon = unsafe { MonitorFromPoint(windows::Win32::Foundation::POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
+    let mut mi = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+    if !unsafe { GetMonitorInfoW(mon, &mut mi).as_bool() } {
+        return (x, y);
+    }
+    let r = mi.rcMonitor;
+    (x.clamp(r.left, r.right - 1), y.clamp(r.top, r.bottom - 1))
+}
+
 /// 移动光标。
 pub fn set_cursor_pos(x: i32, y: i32) {
     unsafe {
@@ -1550,5 +1566,31 @@ mod volume_step_tests {
         for (step, presses) in [(None, 1), (Some(1), 1), (Some(2), 1), (Some(3), 2), (Some(10), 5), (Some(50), 25), (Some(u32::MAX), 25)] {
             assert_eq!(volume_presses(step), presses, "{step:?}");
         }
+    }
+}
+
+#[cfg(test)]
+mod clamp_tests {
+    use super::*;
+
+    #[test]
+    fn low_level_hook_overshoot_is_clamped_back_into_a_monitor() {
+        let rects = monitor_rects();
+        if rects.is_empty() {
+            return;
+        }
+        let inside = |(x, y): (i32, i32)| rects.iter().any(|&(rx, ry, rw, rh)| x >= rx && x < rx + rw && y >= ry && y < ry + rh);
+        let (rx, ry, rw, rh) = rects[0];
+        // 屏幕内的点原样返回
+        let p = (rx + rw / 2, ry + rh / 2);
+        assert_eq!(clamp_to_desktop(p.0, p.1), p);
+        // 快速甩到边界：钩子坐标越过所有显示器，应被夹回最近的那块显示器内
+        let right = rects.iter().map(|r| r.0 + r.2).max().unwrap();
+        assert!(inside(clamp_to_desktop(right + 645, ry + 10)));
+        assert!(inside(clamp_to_desktop(rx - 646, ry + 10)));
+        let bottom = rects.iter().map(|r| r.1 + r.3).max().unwrap();
+        assert!(inside(clamp_to_desktop(rx + 10, bottom + 300)));
+        let top = rects.iter().map(|r| r.1).min().unwrap();
+        assert!(inside(clamp_to_desktop(rx + 10, top - 300)));
     }
 }

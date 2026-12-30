@@ -1,5 +1,5 @@
 //! 动作库：稳定 ID、选择器元数据与平台展开共用此表。
-use super::native::{FloaterOp, FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, SnipSelection, TextMethod};
+use super::native::{FunEffect, LayoutOp, LevelChange, LevelOp, NativeAction, NativePreset, PreparedAction, SnipSelection, TextMethod};
 use crate::caps::Platform;
 use crate::i18n::Lang;
 use crate::schema::{Action, IfRunning, SendMode, WindowOpKind};
@@ -381,9 +381,6 @@ pub static REGISTRY: &[Preset] = &[
     preset!("mousetroke.settings", Mousetroke, native(NativePreset::Settings), native(NativePreset::Settings)),
     preset!("mousetroke.cheatsheet", Mousetroke, native(NativePreset::Cheatsheet), native(NativePreset::Cheatsheet)),
     preset!("mousetroke.disable_here", Mousetroke, native(NativePreset::DisableHere), native(NativePreset::DisableHere)),
-    preset!("mousetroke.floater_toggle", Mousetroke, native(NativePreset::Floater(FloaterOp::Toggle)), WINDOWS_ONLY),
-    preset!("mousetroke.floater_show", Mousetroke, native(NativePreset::Floater(FloaterOp::Show)), WINDOWS_ONLY),
-    preset!("mousetroke.floater_hide", Mousetroke, native(NativePreset::Floater(FloaterOp::Hide)), WINDOWS_ONLY),
 ];
 
 pub fn find(id: &str) -> Option<&'static Preset> { REGISTRY.iter().find(|entry| entry.id == id) }
@@ -593,7 +590,6 @@ fn resolve_native(native: NativePreset, values: &Params) -> Result<NativeAction,
         NativePreset::Settings => NativeAction::Settings,
         NativePreset::Cheatsheet => NativeAction::Cheatsheet,
         NativePreset::DisableHere => NativeAction::DisableHere,
-        NativePreset::Floater(op) => NativeAction::Floater(op),
         NativePreset::Effect(effect) => NativeAction::Effect(effect),
         NativePreset::SetVolume => NativeAction::SetVolume(percent(values, "level", 0)?),
         NativePreset::Contrast(up) => {

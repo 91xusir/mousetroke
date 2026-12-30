@@ -75,7 +75,7 @@ mod tests {
         use windows::core::PCWSTR;
         use windows::Win32::Graphics::Gdi::*;
         let (w, h) = (520u32, 110u32);
-        let mut dib = unsafe { crate::labs::window::Dib::new(w, h) }.unwrap();
+        let mut dib = unsafe { crate::dib::Dib::new(w, h) }.unwrap();
         dib.px().fill(0xFFFF_FFFF);
         unsafe {
             let face: Vec<u16> = "Microsoft YaHei UI\0".encode_utf16().collect();

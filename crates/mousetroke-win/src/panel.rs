@@ -2,9 +2,9 @@
 //! 窗口与引擎同在钩子线程：引擎在钩子回调里调用 [`show`]/[`hide`]，`show` 只记下面板并投递消息，
 //! 钩子返回后由本线程的窗口过程绘制（程序图标和文件说明也在这时读取并按 exe 缓存）。
 //! 点击和按键由钩子吞下交给引擎，窗口本身收不到。
-use crate::labs::window::Dib;
+use crate::dib::Dib;
+use crate::panel_render::{render, Align, AppInfo, Icon, Image, ICON};
 use mousetroke_core::panel::Panel;
-use mousetroke_labs::panel::{render, Align, AppInfo, Icon, Image, ICON};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 use windows::core::{w, PCWSTR};

@@ -13,13 +13,8 @@ pub enum Platform {
 }
 
 impl Platform {
-    pub const CURRENT: Platform = if cfg!(target_os = "macos") {
-        Platform::Macos
-    } else if cfg!(target_os = "linux") {
-        Platform::Linux
-    } else {
-        Platform::Windows
-    };
+    /// 本构建只面向 Windows；其余平台枚举值仅作为跨平台配置数据保留。
+    pub const CURRENT: Platform = Platform::Windows;
 }
 
 /// 按键序列能否在该平台完整发送：macOS、Linux 没有鼠标/滚轮键，也发不出无对应键码的键。

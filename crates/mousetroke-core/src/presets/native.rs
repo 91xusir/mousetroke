@@ -6,15 +6,6 @@ use crate::{
 };
 use serde::Serialize;
 
-/// 悬浮按钮的显示、隐藏、切换（#215）；隐藏是临时的，重启后恢复显示。
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "snake_case")]
-pub enum FloaterOp {
-    Show,
-    Hide,
-    Toggle,
-}
-
 /// 应用音量、麦克风音量的调法。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -124,7 +115,6 @@ pub enum NativePreset {
     Cheatsheet,
     /// 在鼠标下的程序里禁用手势（#162）；由引擎改配置，平台层不执行。
     DisableHere,
-    Floater(FloaterOp),
     Effect(FunEffect),
     /// 把系统主音量设为指定百分比。
     SetVolume,
@@ -165,8 +155,6 @@ pub enum NativeAction {
     Cheatsheet,
     /// 引擎在执行前处理（改配置），平台只会在菜单里选中它时收到，忽略即可。
     DisableHere,
-    /// 显示、隐藏或切换悬浮按钮（仅 Windows）。
-    Floater(FloaterOp),
     /// 在鼠标所在的显示器上播放全屏特效。
     Effect(FunEffect),
     /// 系统主音量百分比（0..=100）。
@@ -257,9 +245,6 @@ impl NativeAction {
             Self::Settings => "mousetroke.settings",
             Self::Cheatsheet => "mousetroke.cheatsheet",
             Self::DisableHere => "mousetroke.disable_here",
-            Self::Floater(FloaterOp::Show) => "mousetroke.floater_show",
-            Self::Floater(FloaterOp::Hide) => "mousetroke.floater_hide",
-            Self::Floater(FloaterOp::Toggle) => "mousetroke.floater_toggle",
             Self::Effect(effect) => effect.preset_id(),
             Self::Snip { .. } => "capture.snip",
             Self::SnipPin { .. } => "capture.pin",
