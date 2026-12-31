@@ -770,8 +770,6 @@ fn shape_step_round_trips_and_helper_filters_degenerate_samples() {
 fn preset_defaults_serialization_includes_default_settings() {
     let fixture = include_str!("../assets/default-config.json");
     let cfg = Config::from_json(fixture).unwrap();
-    assert!(cfg.settings.update_check);
-    assert!(cfg.settings.update_notify);
     assert!(cfg.settings.scribble_bomb);
     assert!(cfg.settings.pause_on_fullscreen);
     assert_eq!(cfg.settings.label.font_size, 24);
@@ -780,9 +778,9 @@ fn preset_defaults_serialization_includes_default_settings() {
         (hash ^ byte as u64).wrapping_mul(0x100000001b3)
     });
     println!("preset defaults: {} bytes, FNV-1a {fingerprint:016x}", json.len());
-    // 冻结默认配置（含 update_check、update_notify、scribble_bomb、pause_on_fullscreen、label.font_size、label.arrows、label.hold_ms、绑定 id 和桌面作用域）的序列化基线。
-    assert_eq!(json.len(), 39_632);
-    assert_eq!(fingerprint, 0x2c197302b92e4d2f);
+    // 冻结默认配置（含 scribble_bomb、pause_on_fullscreen、label.font_size、label.arrows、label.hold_ms、绑定 id 和桌面作用域）的序列化基线。
+    assert_eq!(json.len(), 39_579);
+    assert_eq!(fingerprint, 0xd4b88022b87b2698);
     assert_eq!(Config::from_json(&json).unwrap().to_json(), json);
 }
 

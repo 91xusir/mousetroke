@@ -29,7 +29,7 @@ Estes guias cobrem Windows e macOS. O suporte ao Mac está em beta; as diferenç
 
 ## Manutenção e solução de problemas
 
-- [Configuração, backup e atualizações](config.md): arquivos, restauração, recarga automática, atualizações e desinstalação.
+- [Configuração e backup](config.md): arquivos, restauração, recarga automática e desinstalação.
 - [Solução de problemas](troubleshooting.md): gestos que não disparam, permissões, entrada de texto e logs.
 
 Para um resultado rápido, [desenhe seu primeiro gesto](getting-started.md#desenhe-seu-primeiro-gesto). Para fazer um gesto digitar texto, escolha **Inserir texto** na [biblioteca de ações](action-library.md).

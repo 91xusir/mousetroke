@@ -29,7 +29,7 @@ Diese Anleitungen behandeln Windows und macOS. Die Mac-Unterstützung ist beta; 
 
 ## Warten und Fehlerbehebung
 
-- [Konfiguration, Backup und Updates](config.md): Dateien, Wiederherstellen, automatisches Neuladen, Updates und Deinstallation.
+- [Konfiguration und Backup](config.md): Dateien, Wiederherstellen, automatisches Neuladen und Deinstallation.
 - [Fehlerbehebung](troubleshooting.md): fehlende Gesten, Berechtigungen, Texteingabe und Protokolle.
 
 Für einen schnellen Erfolg [zeichnen Sie Ihre erste Geste](getting-started.md#die-erste-geste-zeichnen). Soll eine Geste Text eingeben, wählen Sie **Text einfügen** in der [Aktionsbibliothek](action-library.md).

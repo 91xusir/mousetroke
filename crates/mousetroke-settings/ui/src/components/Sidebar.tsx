@@ -6,8 +6,6 @@ import { currentLang, displayName, t } from "../i18n";
 import { AppIcon, NavIcon, ScopeIcon } from "./Icons";
 import { groupIndexOf, identityKey } from "../groups";
 import { filterTree, groupOfSelection, memberFallbackName, sidebarTree, type NavChild, type NavNode } from "../sidebarTree";
-import { useUpdateHint } from "../updateHint";
-import { has } from "../platform";
 import { ScrollPane } from "./ScrollPane";
 import { cachedAppName, useAppName, useAppNames, useShownMembers } from "./Groups";
 import { SidebarMenu, type NavCommand, type NavTarget } from "./SidebarMenu";
@@ -108,7 +106,6 @@ export function Sidebar({
   onStartEngine: () => void;
   saveState: "idle" | "saving" | "saved" | "error" | "incomplete";
 }) {
-  const updateHint = useUpdateHint();
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -501,7 +498,6 @@ export function Sidebar({
         <button type="button" className={`nav-item ${view.kind === "about" ? "on" : ""}`} onClick={() => choose({ kind: "about" })}>
           <NavIcon kind="about" />
           {t("ui.sidebar.about")}
-          {updateHint && <span className="nav-update-dot" role="img" aria-label={t("ui.sidebar.update_badge")} data-tip={t("ui.sidebar.update_badge")} />}
         </button>
       </div>
 

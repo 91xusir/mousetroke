@@ -1,10 +1,9 @@
-import { has, isMac } from "../platform";
-import { useEffect, useRef, useState } from "react";
+import { isMac } from "../platform";
+import { useEffect, useState } from "react";
 import type { AppInfo, EngineStatus } from "../types";
-import { api, errText, type Msg } from "../api";
+import { api, errText } from "../api";
 import { t } from "../i18n";
 import { StarIcon } from "./Icons";
-import { ignoreUpdateVersion, refreshUpdateHint, useUpdateHint } from "../updateHint";
 
 /** 设置界面里的键盘操作（关于页列出，便于发现）。 */
 const SHORTCUTS: [string, keyof typeof KEY_LABELS][] = [
@@ -29,9 +28,6 @@ const KEY_LABELS = {
 
 export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; onShowGuide: () => void; notify: (msg: string) => void }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
-  const [update, setUpdate] = useState<Awaited<ReturnType<typeof api.checkUpdate>> | null>(null);
-  const [busy, setBusy] = useState<"check" | "install" | null>(null);
-  const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     api.appInfo().then(setInfo, () => {});
   }, []);
@@ -46,36 +42,6 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
     } catch (e) { notify(errText(e)); }
     finally { setExporting(false); }
   };
-  const checkUpdate = async () => {
-    setBusy("check"); setError(null);
-    autoChecked.current = true;
-    try { setUpdate(await api.checkUpdate()); await refreshUpdateHint(); }
-    catch (e) { setError(e); }
-    finally { setBusy(null); }
-  };
-  // 已知有新版本时进入关于页自动查一次，让更新说明和安装按钮直接出现
-  const hint = useUpdateHint();
-  const autoChecked = useRef(false);
-  useEffect(() => {
-    // 手动检查进行中时它本身会显示结果，不再重复检查
-    if (hint && !autoChecked.current && busy === null) { autoChecked.current = true; checkUpdate(); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hint]);
-  const installUpdate = async () => {
-    setBusy("install"); setError(null);
-    try { await api.installUpdate(); }
-    catch (e) {
-      setError(e);
-      if (!isMac() && (e as Msg)?.key === "update.error.not_writable") await open("releases");
-    } finally { setBusy(null); }
-  };
-  const downloadUpdate = async () => {
-    setBusy("check");
-    try { await api.downloadUpdate(); }
-    catch (e) { setError(e); }
-    finally { setBusy(null); }
-  };
-
   return (
     <section className="prefs about" aria-label={t("ui.about.aria")}>
       <div className="about-hero">
@@ -96,18 +62,6 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
           {t("ui.about.show_guide")}
         </button>
       </div>
-
-      {has("updates") && <div className="pref-group update-group" aria-busy={busy !== null}>
-        <div className="pref-row">
-          <span className="pref-label">{t("ui.update.version")}<small>{info?.version ?? "…"}{info?.portable && ` · ${t("ui.about.portable")}`}</small></span>
-          <button type="button" className="btn small update-check" disabled={busy !== null} onClick={checkUpdate}>
-            {busy === "check" && <span className="update-spinner" aria-hidden />}
-            {t(busy === "check" ? "ui.update.checking" : error ? "ui.update.retry" : "ui.update.check")}
-          </button>
-        </div>
-        <UpdateStatus update={update} busy={busy} error={error} onInstall={installUpdate}
-          onDownload={() => isMac() && !error ? downloadUpdate() : open("releases")} onNotes={() => open("releases")} onIgnore={(v) => ignoreUpdateVersion(v)} />
-      </div>}
 
       <div className="pref-group about-project" role="group" aria-labelledby="about-project-title">
         <h2 id="about-project-title">{t("ui.about.project_group")}</h2>
@@ -238,34 +192,4 @@ export function About({ engine, onShowGuide, notify }: { engine: EngineStatus; o
       </div>
     </section>
   );
-}
-
-/** 两个平台共用更新状态和主要操作，Mac 另外保留手动下载。 */
-export function UpdateStatus({ update, busy, error, onInstall, onDownload, onNotes, onIgnore }: {
-  update: Awaited<ReturnType<typeof api.checkUpdate>> | null;
-  busy: "check" | "install" | null;
-  error: unknown;
-  onInstall: () => void;
-  onDownload: () => void;
-  onNotes: () => void;
-  onIgnore?: (version: string) => void;
-}) {
-  return <div className="update-status" role="status" aria-live="polite">
-    {isMac() && update && <p>{t("mac.ui.update.latest", { version: update.latest })}</p>}
-    {busy === "install" ? <p><span className="update-spinner" aria-hidden />{t("ui.update.installing")}</p> : error ? <>
-      <p className="update-error">{errText(error)}</p>
-      <button type="button" className="btn small update-download" disabled={isMac() && busy !== null} onClick={onDownload}>{t(isMac() ? "mac.ui.update.download" : "ui.update.download")}</button>
-    </> : update && (update.newer ? <>
-      <p>{t("update.available", { version: update.latest })}</p>
-      {update.notes.length > 0 && <ul className="update-note-list" tabIndex={0}>
-        {update.notes.map((note, index) => <li key={index}>{note}</li>)}
-      </ul>}
-      <div className="update-actions">
-        {onIgnore && <button type="button" className="btn small update-ignore" disabled={busy !== null} onClick={() => onIgnore(update.latest)}>{t("ui.update.ignore")}</button>}
-        <button type="button" className="btn small update-notes" disabled={busy !== null} onClick={onNotes}>{t("ui.update.notes")}</button>
-        {isMac() && <button type="button" className="btn small update-download" disabled={busy !== null} onClick={onDownload}>{t("mac.ui.update.download")}</button>}
-        <button type="button" className="btn primary update-install" disabled={busy !== null} onClick={onInstall}>{t("ui.update.install")}</button>
-      </div>
-    </> : <p>{t("ui.update.current")}</p>)}
-  </div>;
 }

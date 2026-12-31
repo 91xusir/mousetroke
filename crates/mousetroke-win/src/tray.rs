@@ -18,7 +18,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     RegisterHotKey, UnregisterHotKey, HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, MOD_SHIFT, MOD_WIN,
 };
 use windows::Win32::UI::Shell::{
-    Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW, NIN_BALLOONUSERCLICK,
+    Shell_NotifyIconW, NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NOTIFYICONDATAW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     AppendMenuW, CreateIconIndirect, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
@@ -39,7 +39,6 @@ const MENU_QUIT: u32 = 2;
 const MENU_SETTINGS: u32 = 3;
 const MENU_OPEN_DIR: u32 = 4;
 const MENU_AUTOSTART: u32 = 5;
-const MENU_UPDATE: u32 = 6;
 const MENU_RESTART: u32 = 7;
 const HOTKEY_PAUSE_ID: i32 = 1;
 const TOAST_TIMER_ID: usize = 2;
@@ -96,7 +95,6 @@ pub fn send_settings_canvas(engine: isize, rect: Option<(i32, i32, i32, i32)>) -
 
 /// 控制窗口句柄的全局镜像（跨线程 PostMessage 用）。
 static TRAY_HWND_GLOBAL: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
-static UPDATE_BALLOON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// 引擎线程的控制窗口（托盘窗口）；还没创建时为 None。
 pub fn control_hwnd() -> Option<HWND> {
@@ -273,7 +271,6 @@ pub fn refresh_texts() {
 
 /// 托盘气泡通知。
 pub fn notify(text: &str) -> bool {
-    UPDATE_BALLOON.store(false, std::sync::atomic::Ordering::Relaxed);
     STATE.with(|s| {
         let s = s.borrow();
         let Some(st) = s.as_ref() else { return false };
@@ -373,9 +370,6 @@ fn poll_config(hwnd: HWND) {
     match with_engine(|e| e.poll_config()).flatten() {
         Some(Reload::Applied { scopes, bindings, hotkey_changed, quiet }) => {
             crate::log!("配置已热加载: {scopes} 作用域 / {bindings} 绑定");
-            if let Some((enabled, popup)) = with_engine(|e| (e.config().settings.update_check, e.config().settings.update_notify)) {
-                crate::update::set_automatic(enabled, popup);
-            }
             if !quiet {
                 crate::engine::push_toast(t(keys::TOAST_CONFIG_UPDATED).into(), 1200);
             }
@@ -396,7 +390,6 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
         WM_TRAY => {
             match (lparam.0 & 0xffff) as u32 {
                 WM_LBUTTONUP => open_settings(),
-                NIN_BALLOONUSERCLICK if UPDATE_BALLOON.swap(false, std::sync::atomic::Ordering::Relaxed) => open_settings_page(true),
                 // WM_CONTEXTMENU：键盘选中托盘图标后按菜单键/Shift+F10
                 WM_RBUTTONUP | WM_CONTEXTMENU => show_menu(hwnd),
                 _ => {}
@@ -410,7 +403,6 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
                     sync_pause_ui(true);
                 }
                 MENU_SETTINGS => open_settings(),
-                MENU_UPDATE => open_settings_page(true),
                 MENU_OPEN_DIR => open_config_dir(),
                 MENU_AUTOSTART => {
                     let on = !crate::autostart::is_enabled();
@@ -462,22 +454,6 @@ unsafe extern "system" fn tray_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lpa
             LRESULT(0)
         }
         WM_TIMER if wparam.0 == TOAST_TIMER_ID => {
-            if let Some((version, ack)) = crate::update::take_notice() {
-                // 系统通知（通知中心，按钮可查看或忽略）；不可用时回退到托盘气泡
-                let shown = match crate::toast::show_update(&version, |choice| match choice {
-                    crate::toast::Choice::View => open_settings_page(true),
-                    crate::toast::Choice::Ignore(version) => crate::toast::ignore(cfg_path(), version),
-                }) {
-                    Ok(()) => true,
-                    Err(e) => {
-                        crate::log!("系统通知失败，改用托盘气泡: {e}");
-                        let shown = notify(&tf(keys::UPDATE_AVAILABLE, &[("version", &version)]));
-                        UPDATE_BALLOON.store(shown, std::sync::atomic::Ordering::Relaxed);
-                        shown
-                    }
-                };
-                let _ = ack.send(shown);
-            }
             {
                 let _stage = crate::watchdog::enter(crate::watchdog::Stage::TrayTimer, 0);
                 with_engine(|e| e.toast_tick());
@@ -581,10 +557,6 @@ unsafe fn show_menu(hwnd: HWND) {
     let sep = || {
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null());
     };
-    if let Some(version) = crate::update::pending() {
-        item(MENU_UPDATE, &tf(keys::UPDATE_AVAILABLE, &[("version", &version)]), false);
-        sep();
-    }
     item(MENU_SETTINGS, t(keys::TRAY_MENU_SETTINGS), false);
     item(MENU_TOGGLE_PAUSE, t(if paused { keys::TRAY_MENU_RESUME } else { keys::TRAY_MENU_PAUSE }), false);
     sep();

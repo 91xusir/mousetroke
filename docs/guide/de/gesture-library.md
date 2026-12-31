@@ -60,6 +60,6 @@ Beides lässt sich im Hinweis rückgängig machen.
 
 ## Konfiguration und Kompatibilität
 
-Die Bibliothek steht in der Konfigurationsdatei unter `gestures`; jede Geste, die sie nutzt, speichert zusätzlich eine vollständige Kopie ihrer Zeichnung. Ältere Mousetroke-Versionen können die neue Konfiguration daher lesen, und die Gesten funktionieren weiter. Speichern Sie jedoch Einstellungen in einer älteren Version, geht die Bibliothek verloren: Jede Geste wird wieder app-spezifisch, und Sie können nach dem Update erneut ordnen. Weicht eine Zeichnung nach manueller Bearbeitung der Datei von der Bibliothek ab, wird diese Stelle app-spezifisch, und Sie erhalten einmal einen Hinweis. Dateiorte und Sicherungen: [Konfiguration, Backup und Updates](config.md).
+Die Bibliothek steht in der Konfigurationsdatei unter `gestures`; jede Geste, die sie nutzt, speichert zusätzlich eine vollständige Kopie ihrer Zeichnung. Ältere Mousetroke-Versionen können die neue Konfiguration daher lesen, und die Gesten funktionieren weiter. Speichern Sie jedoch Einstellungen in einer älteren Version, geht die Bibliothek verloren: Jede Geste wird wieder app-spezifisch, und Sie können nach dem Update erneut ordnen. Weicht eine Zeichnung nach manueller Bearbeitung der Datei von der Bibliothek ab, wird diese Stelle app-spezifisch, und Sie erhalten einmal einen Hinweis. Dateiorte und Sicherungen: [Konfiguration und Backup](config.md).
 
 Weiter: [Mausgesten](gestures.md), [App-spezifische Regeln](per-app.md), [Aktionsbibliothek](action-library.md).

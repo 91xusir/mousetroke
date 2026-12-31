@@ -29,7 +29,7 @@ Queste guide trattano Windows e macOS. Il supporto per Mac è in beta; le differ
 
 ## Manutenzione e risoluzione dei problemi
 
-- [Configurazione, backup e aggiornamenti](config.md): file, ripristino, ricaricamento automatico, aggiornamenti e disinstallazione.
+- [Configurazione e backup](config.md): file, ripristino, ricaricamento automatico e disinstallazione.
 - [Risoluzione dei problemi](troubleshooting.md): gesti mancanti, autorizzazioni, input di testo e log.
 
 Per un risultato immediato, [disegna il tuo primo gesto](getting-started.md#disegnare-il-primo-gesto). Per far digitare un testo a un gesto, scegli **Inserisci testo** nella [libreria delle azioni](action-library.md).

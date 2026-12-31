@@ -71,19 +71,12 @@ export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   /** 生成诊断信息（保存并复制），再按 target 选中文件、打开预填 issue 或邮件程序。 */
   exportDiagnostics: (target: "file" | "github" | "email") => invoke<string>("export_diagnostics", { target }),
-  checkUpdate: () => invoke<{ current: string; latest: string; newer: boolean; notes_url: string; notes: string[] }>("check_update"),
-  downloadUpdate: () => invoke<void>("download_update"),
-  installUpdate: () => invoke<void>("install_update"),
   takeAboutRequest: () => invoke<boolean>("take_about_request"),
-  /** 需要提示的新版本（不联网），无则为 null。 */
-  updateHint: () => invoke<string | null>("update_hint"),
-  /** 忽略此版本，不再提示。 */
-  ignoreUpdate: (version: string) => invoke<void>("ignore_update", { version }),
   takeSetupRequest: () => invoke<boolean>("take_setup_request"),
   getPermissions: () => invoke<PermissionStatus>("get_permissions"),
   restartEngine: () => invoke<void>("restart_engine"),
   requestPermission: (permission: "accessibility" | "input_monitoring") => invoke<void>("request_permission", { permission }),
-  openPath: (what: "log" | "config_dir" | "runtime_dir" | "homepage" | "github" | "issues" | "author_x" | "releases" | "lua_basics" | "lua_api" | "lua_examples" | "variables" | "key_sequences") => invoke<void>("open_path", { what }),
+  openPath: (what: "log" | "config_dir" | "runtime_dir" | "homepage" | "github" | "issues" | "author_x" | "lua_basics" | "lua_api" | "lua_examples" | "variables" | "key_sequences") => invoke<void>("open_path", { what }),
   appIcons: (exes: string[]) => invoke<Record<string, string | null>>("app_icons", { exes }),
   setAutostart: (on: boolean) => invoke<EngineStatus>("set_autostart", { on }),
   startEngine: () => invoke<EngineStatus>("start_engine"),

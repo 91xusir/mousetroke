@@ -23,7 +23,6 @@ use mousetroke_core::schema::{Action, Config, Step, WebDav};
 use mousetroke_core::presets::actions::{self as action_presets, Params};
 use mousetroke_core::shape;
 use mousetroke_core::caps;
-use mousetroke_core::update::{self, UpdateState};
 use serde::Serialize;
 use tauri::{Emitter, Manager, State, WebviewWindow};
 
@@ -742,7 +741,6 @@ fn project_url(what: &str, lang: &str) -> Option<String> {
         "github" => return Some(GITHUB_URL.into()),
         "issues" => return Some(ISSUES_URL.into()),
         "author_x" => return Some(AUTHOR_X_URL.into()),
-        "releases" => return Some(platform::update::RELEASES_URL.into()),
         "lua_basics" => format!("{}docs/lua-basics/", language_prefix()),
         "lua_api" => format!("{}docs/lua-api/", language_prefix()),
         "lua_examples" => format!("{}docs/lua-examples/", language_prefix()),
@@ -1032,49 +1030,6 @@ async fn webdav_download(webdav: WebDav) -> MsgResult<Config> {
 #[tauri::command]
 fn take_about_request() -> bool { ABOUT.swap(false, Ordering::AcqRel) }
 
-/// 手动检查同样记录最新版本，让侧栏标记、提示条和托盘菜单与检查结果一致。
-#[tauri::command]
-async fn check_update(paths: State<'_, AppPaths>) -> MsgResult<platform::update::Check> {
-    let check = tauri::async_runtime::spawn_blocking(platform::update::check).await
-        .map_err(|_| Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))?
-        .map_err(|e| Msg::new(e.key(), &[]))?;
-    let _ = UpdateState::update(&update::state_path(&paths.config), |s| s.latest = Some(check.latest.clone()));
-    Ok(check)
-}
-
-/// 需要提示的新版本（比当前新、未被忽略），来自自动或手动检查记录；不联网。
-#[tauri::command]
-fn update_hint(paths: State<AppPaths>) -> Option<String> {
-    UpdateState::load(&update::state_path(&paths.config)).pending(env!("CARGO_PKG_VERSION"))
-}
-
-/// 忽略此版本：侧栏标记、提示条和托盘菜单都不再显示它，出现更新的版本后恢复。
-#[tauri::command]
-fn ignore_update(version: String, paths: State<AppPaths>) -> MsgResult<()> {
-    let path = update::state_path(&paths.config);
-    UpdateState::update(&path, |s| s.ignored = Some(version))
-        .map_err(|e| Msg::new(keys::ERROR_SAVE, &[("path", path.display().to_string()), ("err", e.to_string())]))
-}
-
-/// Windows 上更新走安装入口，没有单独的手动下载命令。
-#[tauri::command]
-async fn download_update() -> MsgResult<()> {
-    Err(Msg::new(keys::UPDATE_ERROR_NETWORK, &[]))
-}
-
-/// 在阻塞工作线程完成验证和替换，再退出设置进程交给助手重启。
-#[tauri::command]
-async fn install_update(paths: State<'_, AppPaths>, app: tauri::AppHandle) -> MsgResult<()> {
-    let exe = engine_exe().ok_or_else(|| Msg::new(keys::ERROR_ENGINE_NOT_FOUND, &[]))?;
-    let config = paths.config.clone();
-    tauri::async_runtime::spawn_blocking(move || platform::update::install(&exe, &config)).await
-        .map_err(|_| Msg::new(keys::UPDATE_ERROR_REPLACE, &[]))?
-        .map_err(|e| Msg::new(e.key(), &[]))?;
-    // 新进程等待本 PID 退出；引擎也通过托盘同一退出路径停止。
-    app.exit(0);
-    Ok(())
-}
-
 /// 运行设置界面（阻塞到窗口关闭）。`config` 缺省为默认配置路径。已有设置窗口时把它带到前台后返回。
 pub fn run(config: Option<PathBuf>) {
     // 启动时按配置确定语言：窗口标题等少量原生文字依赖它
@@ -1130,9 +1085,6 @@ pub fn run(config: Option<PathBuf>) {
         group_templates,
         apps_installed,
         app_info,
-        check_update,
-        install_update,
-        download_update,
         take_about_request,
         open_path,
         export_diagnostics,
@@ -1144,8 +1096,6 @@ pub fn run(config: Option<PathBuf>) {
         webdav_test,
         webdav_upload,
         webdav_download,
-        update_hint,
-        ignore_update,
     ];
     let context = tauri::generate_context!();
     tauri::Builder::default()
@@ -1401,7 +1351,6 @@ mod tests {
             assert_eq!(project_url("github", tag).as_deref(), Some("https://github.com/eiaao/mousetroke"));
             assert_eq!(project_url("issues", tag).as_deref(), Some("https://github.com/eiaao/mousetroke/issues"));
             assert_eq!(project_url("author_x", tag).as_deref(), Some("https://x.com/aming_ai"));
-            assert_eq!(project_url("releases", tag).as_deref(), Some(platform::update::RELEASES_URL));
             // 文档链接跟随界面语言（zh-CN 无前缀，其余语言用自己的短码；未知语言回退 en/）
             for (what, destination) in [
                 ("lua_basics", "lua-basics/"), ("lua_api", "lua-api/"),

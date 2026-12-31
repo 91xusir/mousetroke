@@ -16,6 +16,3 @@ mlua = { version = "0.12.2", features = ["lua54", "vendored"] }
 regex = "1"
 windows = { workspace = true, features = ["Win32_Security_Authorization", "Win32_UI_Controls_Dialogs", "Win32_UI_Input_Ime", "Win32_System_Shutdown", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }
 resvg = { version = "0.51", default-features = false }
-
-[dev-dependencies]
-serde_json = { workspace = true }

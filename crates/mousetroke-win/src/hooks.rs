@@ -26,7 +26,6 @@ use crate::tray::Tray;
 pub fn run(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), String> {
     // 单实例：命名互斥体
     single_instance_guard()?;
-    crate::update::cleanup();
     let (tx, rx) = std::sync::mpsc::channel::<Result<(), String>>();
     let handle = std::thread::Builder::new()
         .name("mousetroke-engine".into())
@@ -89,7 +88,6 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
 
     let pause_hotkey = cfg.settings.pause_hotkey.clone();
     let show_tray = cfg.settings.show_tray;
-    let (update_check, update_notify) = (cfg.settings.update_check, cfg.settings.update_notify);
     let engine = crate::engine::new(cfg, cfg_path.clone()).ok_or_else(|| mousetroke_core::i18n::t(mousetroke_core::i18n::keys::CLI_OVERLAY_INIT_FAILED).to_string())?;
     mousetroke_engine::install(engine);
     if cfg_path.as_ref().is_some_and(|path| path.exists() && Config::load(path).is_err()) {
@@ -101,7 +99,6 @@ fn engine_main(cfg: Config, cfg_path: Option<std::path::PathBuf>) -> Result<(), 
     if let Some(tray) = &_tray {
         crate::watchdog::start(tray.hwnd());
     }
-    if let Some(path) = cfg_path { crate::update::start_automatic(path, update_check, update_notify); }
 
     install_hooks()?;
     crate::log!("引擎已启动：钩子/托盘/热键就绪（托盘菜单或 Ctrl+C 退出）");

@@ -1,10 +1,10 @@
 ---
-title: "Configuration, backup and updates"
-description: "Find Mousetroke config and logs, export and restore settings, reload changes, update the app or uninstall it."
+title: "Configuration and backup"
+description: "Find Mousetroke config and logs, export and restore settings, reload changes or uninstall it."
 order: 11
 ---
 
-# Configuration, backup and updates
+# Configuration and backup
 
 ## File locations
 
@@ -25,13 +25,13 @@ edition=portable
 data=data
 ```
 
-When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portable`, the config, statistics, runtime log, update state and the settings window cache are all stored in the `data` folder next to the exe. `data=` can be changed to a path relative to the exe's folder, or an absolute path (for example `D:\Sync\mousetroke`). **About** shows **Portable** after the version number, and **File locations** shows the actual paths.
+When `mousetroke.ini` sits next to `mousetroke.exe` and contains `edition=portable`, the config, statistics, runtime log and the settings window cache are all stored in the `data` folder next to the exe. `data=` can be changed to a path relative to the exe's folder, or an absolute path (for example `D:\Sync\mousetroke`). **About** shows **Portable** after the version number, and **File locations** shows the actual paths.
 
-- Auto-update replaces only `mousetroke.exe`; `mousetroke.ini` and your data are left alone. Extracting a newer archive over the folder replaces only the template, not your edited `mousetroke.ini`. Make changes in `mousetroke.ini`, not in the template.
-- The folder must be writable. In a protected location such as `C:\Program Files`, data cannot be saved and auto-update fails.
+- Extracting a newer archive over the folder replaces only the template, not your edited `mousetroke.ini`. Make changes in `mousetroke.ini`, not in the template.
+- The folder must be writable. In a protected location such as `C:\Program Files`, data cannot be saved.
 - Turning on **Enable gestures automatically at startup** still writes a startup entry to the registry, and the first system notification registers the app name that notifications need. Both are per user and need no administrator rights.
 - To switch from the regular edition, first **Quit** Mousetroke from the tray and close settings, then copy the files from `%APPDATA%\mousetroke` into the `data` folder; or start the portable edition and use **Import & export**. Delete both `mousetroke.ini` and `mousetroke.ini.sample` to go back to the regular edition (if you delete only `mousetroke.ini`, it is recreated from the template on the next start). After changing or deleting `mousetroke.ini`, quit Mousetroke, close settings and start it again for the change to take effect.
-- For a folder synced between several computers (for example with Syncthing), also add `local=%LOCALAPPDATA%\mousetroke` to `mousetroke.ini`. Statistics, runtime log, update state and the settings window cache then stay local on each computer; only `mousetroke.exe`, `mousetroke.ini` and `config.json` are shared. On a new computer, just start `mousetroke.exe` from the synced folder. `%VARIABLES%` are expanded; if a variable is not set, `local=` is ignored. Still edit settings on only one computer at a time.
+- For a folder synced between several computers (for example with Syncthing), also add `local=%LOCALAPPDATA%\mousetroke` to `mousetroke.ini`. Statistics, runtime log and the settings window cache then stay local on each computer; only `mousetroke.exe`, `mousetroke.ini` and `config.json` are shared. On a new computer, just start `mousetroke.exe` from the synced folder. `%VARIABLES%` are expanded; if a variable is not set, `local=` is ignored. Still edit settings on only one computer at a time.
 - Do not let Mousetroke on two computers use the same data at once (for example the same `data` folder on a synced drive); settings saved later overwrite earlier ones.
 
 ## Fullscreen pause configuration
@@ -87,14 +87,6 @@ The engine watches the configuration's file timestamp. Windows checks about once
 The current settings UI has no reset-to-defaults button. To start with built-in defaults, quit Mousetroke and close settings, back up and remove or rename `config.json`, then reopen. A missing file is initialized from shared defaults, with presets resolved for the current platform. A malformed file is kept intact: startup uses defaults in memory and settings refuses to save over it. Restore or rename the file before saving again.
 
 Existing version-1 configurations remain readable and are not rewritten on startup. Saving a configuration containing presets writes version 2. Before the first version-2 save over a version-1 file, Mousetroke keeps the original bytes in `config.v1.bak.json` beside it; an existing backup is retained. Saving a configuration containing [app groups](per-app.md#app-groups) writes version 3; before the first version-3 save over a version-2 file, Mousetroke likewise creates `config.v2.bak.json`. Versions 0.3.10 and earlier cannot read version 3, so do not downgrade. Unknown action types and unknown preset IDs are preserved when saving and skipped during execution.
-
-## Updates
-
-**Preferences → Check for updates automatically** is enabled by default and checks GitHub once a day. Turn it off there to stop automatic checks. Use **About → Check for updates** for a manual check and **What’s new** for release notes. A new-version menu item also opens About. If GitHub can't be reached, checking and downloading switch to the mirror `dl.mousetroke.com` automatically, with the same SHA-256 verification.
-
-On Windows, **Update now** downloads the executable, verifies its SHA-256, replaces the running copy and restarts. **Open download page** is available for manual installation.
-
-On Mac, **Update now** downloads the DMG, checks SHA-256, bundle identity, version and the signing requirement, replaces the app and restarts. The old bundle goes to Trash after shutdown; failed replacement or restart handoff restores it. **Download manually** is available if the installation folder is not writable or the update fails. In-app updates avoid another browser-quarantine prompt and preserve the installation identity used for permissions. A fresh browser download may need **Open Anyway** again.
 
 ## Uninstall
 

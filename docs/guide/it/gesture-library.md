@@ -60,6 +60,6 @@ Entrambe si possono annullare dall'avviso.
 
 ## Configurazione e compatibilità
 
-La libreria è salvata in `gestures` nel file di configurazione, e ogni gesto che la usa conserva anche una copia completa del suo tracciato. Le versioni precedenti di Mousetroke possono quindi leggere la nuova configurazione e i gesti continuano a funzionare. Salvando le impostazioni in una versione precedente, però, la libreria va persa: ogni gesto torna specifico della sua app e puoi riordinare di nuovo dopo l'aggiornamento. Se una modifica manuale del file rende un tracciato diverso dalla libreria, quel punto diventa specifico e ricevi un avviso una volta. Posizione dei file e backup: [Configurazione, backup e aggiornamenti](config.md).
+La libreria è salvata in `gestures` nel file di configurazione, e ogni gesto che la usa conserva anche una copia completa del suo tracciato. Le versioni precedenti di Mousetroke possono quindi leggere la nuova configurazione e i gesti continuano a funzionare. Salvando le impostazioni in una versione precedente, però, la libreria va persa: ogni gesto torna specifico della sua app e puoi riordinare di nuovo dopo l'aggiornamento. Se una modifica manuale del file rende un tracciato diverso dalla libreria, quel punto diventa specifico e ricevi un avviso una volta. Posizione dei file e backup: [Configurazione e backup](config.md).
 
 Successivo: [Gesti del mouse](gestures.md), [Regole per app](per-app.md), [Libreria delle azioni](action-library.md).

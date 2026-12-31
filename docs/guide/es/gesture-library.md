@@ -60,6 +60,6 @@ Ambas opciones se pueden deshacer desde el aviso.
 
 ## Configuración y compatibilidad
 
-La biblioteca se guarda en `gestures` dentro del archivo de configuración, y cada gesto que la usa guarda además una copia completa de su trazo. Por eso las versiones anteriores de Mousetroke pueden leer la configuración nueva y los gestos siguen funcionando. Sin embargo, si guardas la configuración en una versión anterior se pierde la biblioteca: cada gesto vuelve a ser específico y puedes organizarlos de nuevo tras actualizar. Si al editar el archivo a mano un trazo deja de coincidir con la biblioteca, ese lugar pasa a ser específico y se te avisa una vez. Ubicación de archivos y copias de seguridad: [Configuración, copia de seguridad y actualizaciones](config.md).
+La biblioteca se guarda en `gestures` dentro del archivo de configuración, y cada gesto que la usa guarda además una copia completa de su trazo. Por eso las versiones anteriores de Mousetroke pueden leer la configuración nueva y los gestos siguen funcionando. Sin embargo, si guardas la configuración en una versión anterior se pierde la biblioteca: cada gesto vuelve a ser específico y puedes organizarlos de nuevo tras actualizar. Si al editar el archivo a mano un trazo deja de coincidir con la biblioteca, ese lugar pasa a ser específico y se te avisa una vez. Ubicación de archivos y copias de seguridad: [Configuración y copia de seguridad](config.md).
 
 Siguiente: [Gestos de ratón](gestures.md), [Reglas por aplicación](per-app.md), [Biblioteca de acciones](action-library.md).

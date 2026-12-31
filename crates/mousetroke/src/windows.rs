@@ -33,8 +33,10 @@ pub(super) fn main() {
         Some("--after-update") => {
             let pids = args.get(1..3).and_then(|p| p.iter().map(|s| s.parse::<u32>().ok()).collect::<Option<Vec<_>>>());
             if let Some(pids) = pids {
-                if mousetroke_win::update::wait_for_previous(&pids).is_ok() { cmd_run(&args[3..]); }
-                else { eprintln!("{}", t(keys::UPDATE_ERROR_RESTART)); }
+                match mousetroke_win::restart::wait_for_previous(&pids) {
+                    Ok(()) => cmd_run(&args[3..]),
+                    Err(err) => eprintln!("{}", tf(keys::TRAY_RESTART_FAILED, &[("err", &err)])),
+                }
             }
         }
         Some("import") => cmd_import(&args[1..]),

@@ -4,7 +4,7 @@
 //! 平台层（Windows 的 WinHTTP、mac 的系统 curl）按 [`Method`] 发请求。
 
 use crate::i18n::keys;
-use crate::update::parse_url;
+use crate::url::parse_url;
 
 /// 配置文件的读取上限；正常配置远小于此值，超出即视为错误响应。
 pub const CAP: usize = 4 * 1024 * 1024;

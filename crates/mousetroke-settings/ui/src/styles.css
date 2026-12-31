@@ -437,21 +437,6 @@ h3 {
 }
 .nav-count:is(.nav-off, .nav-new) { padding: 0 6px; border-radius: 9px; }
 
-/* 关于入口的新版本圆点 */
-.nav-update-dot {
-  width: 7px;
-  height: 7px;
-  flex-shrink: 0;
-  margin-left: auto;
-  border-radius: 50%;
-  background: var(--trail);
-}
-
-/* 顶部新版本横幅：沿用 .banner 外观，按钮靠右 */
-.update-banner .btn {
-  flex-shrink: 0;
-}
-
 .status {
   margin: 6px 2px 0;
   padding: 6px 10px;
@@ -3966,19 +3951,7 @@ select.lang-select {
   text-align: right;
 }
 
-/* 更新状态允许长译文自然换行，操作按钮独占一行时仍保持可读。 */
-.update-group .pref-row { flex-wrap: wrap; gap: 12px; }
-.update-status:empty { display: none; }
-.update-status { padding: 0 16px 14px; }
-.update-status p { margin: 8px 0 12px; }
-.update-note-list { max-height: 180px; overflow-y: auto; overflow-wrap: break-word; margin: 0 0 14px; padding: 0 12px 0 22px; font-size: 13px; line-height: 1.5; }
-.update-note-list li + li { margin-top: 6px; }
-.update-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .about-feedback-actions { display: flex; flex-shrink: 0; gap: 8px; }
-.update-error { color: var(--danger, #c43e3e); }
-.update-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: update-spin .8s linear infinite; flex-shrink: 0; }
-@keyframes update-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .update-spinner { animation: none; } }
 /* macOS 保留原生标题栏和交通灯，正文使用系统字体，深浅色仍沿用同一套变量。 */
 :root[data-platform="macos"] {
   --font: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;

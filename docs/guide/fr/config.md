@@ -1,10 +1,10 @@
 ---
-title: "Configuration, sauvegarde et mises à jour"
-description: "Trouvez la configuration et les journaux de Mousetroke, exportez et restaurez les paramètres, rechargez les modifications, mettez l’application à jour ou désinstallez-la."
+title: "Configuration et sauvegarde"
+description: "Trouvez la configuration et les journaux de Mousetroke, exportez et restaurez les paramètres, rechargez les modifications ou désinstallez-la."
 order: 11
 ---
 
-# Configuration, sauvegarde et mises à jour
+# Configuration et sauvegarde
 
 ## Emplacements des fichiers
 
@@ -25,13 +25,13 @@ edition=portable
 data=data
 ```
 
-Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `edition=portable`, la configuration, les statistiques, le journal d’exécution, l’état des mises à jour et le cache de la fenêtre des paramètres sont tous enregistrés dans le dossier `data` à côté de l’exe. `data=` peut être remplacé par un chemin relatif au dossier de l’exe ou par un chemin absolu (par exemple `D:\Sync\mousetroke`). **À propos** affiche **Portable** après le numéro de version, et **Emplacements des fichiers** affiche les chemins réels.
+Lorsque `mousetroke.ini` se trouve à côté de `mousetroke.exe` et contient `edition=portable`, la configuration, les statistiques, le journal d’exécution et le cache de la fenêtre des paramètres sont tous enregistrés dans le dossier `data` à côté de l’exe. `data=` peut être remplacé par un chemin relatif au dossier de l’exe ou par un chemin absolu (par exemple `D:\Sync\mousetroke`). **À propos** affiche **Portable** après le numéro de version, et **Emplacements des fichiers** affiche les chemins réels.
 
-- La mise à jour automatique ne remplace que `mousetroke.exe` ; `mousetroke.ini` et vos données ne sont pas touchés. Extraire une archive plus récente par-dessus le dossier ne remplace que le modèle, pas votre `mousetroke.ini` modifié. Faites vos modifications dans `mousetroke.ini`, pas dans le modèle.
-- Le dossier doit être accessible en écriture. Dans un emplacement protégé comme `C:\Program Files`, les données ne peuvent pas être enregistrées et la mise à jour automatique échoue.
+- Extraire une archive plus récente par-dessus le dossier ne remplace que le modèle, pas votre `mousetroke.ini` modifié. Faites vos modifications dans `mousetroke.ini`, pas dans le modèle.
+- Le dossier doit être accessible en écriture. Dans un emplacement protégé comme `C:\Program Files`, les données ne peuvent pas être enregistrées.
 - Activer **Activer les gestes au démarrage de Windows** écrit toujours une entrée de démarrage dans le registre, et la première notification système enregistre le nom d’application dont les notifications ont besoin. Les deux se font par utilisateur et ne demandent pas de droits d’administrateur.
 - Pour passer de l’édition normale à l’édition portable, commencez par **Quitter** Mousetroke depuis la zone de notification et fermez les paramètres, puis copiez les fichiers de `%APPDATA%\mousetroke` dans le dossier `data` ; vous pouvez aussi lancer l’édition portable et utiliser **Importer et exporter**. Supprimez à la fois `mousetroke.ini` et `mousetroke.ini.sample` pour revenir à l’édition normale (si vous ne supprimez que `mousetroke.ini`, il est recréé à partir du modèle au prochain démarrage). Après avoir modifié ou supprimé `mousetroke.ini`, quittez Mousetroke, fermez les paramètres et relancez-le pour que le changement soit pris en compte.
-- Si le dossier est synchronisé entre plusieurs ordinateurs (par exemple avec Syncthing), ajoutez aussi `local=%LOCALAPPDATA%\mousetroke` à `mousetroke.ini`. Les statistiques, le journal, l’état des mises à jour et le cache de la fenêtre des paramètres restent alors sur chaque ordinateur ; seuls `mousetroke.exe`, `mousetroke.ini` et `config.json` sont partagés. Sur un nouvel ordinateur, il suffit de lancer `mousetroke.exe` depuis le dossier synchronisé. Les `%VARIABLES%` sont développées ; si une variable n’existe pas, `local=` est ignoré. Modifiez tout de même les paramètres sur un seul ordinateur à la fois.
+- Si le dossier est synchronisé entre plusieurs ordinateurs (par exemple avec Syncthing), ajoutez aussi `local=%LOCALAPPDATA%\mousetroke` à `mousetroke.ini`. Les statistiques, le journal et le cache de la fenêtre des paramètres restent alors sur chaque ordinateur ; seuls `mousetroke.exe`, `mousetroke.ini` et `config.json` sont partagés. Sur un nouvel ordinateur, il suffit de lancer `mousetroke.exe` depuis le dossier synchronisé. Les `%VARIABLES%` sont développées ; si une variable n’existe pas, `local=` est ignoré. Modifiez tout de même les paramètres sur un seul ordinateur à la fois.
 - Ne laissez pas Mousetroke sur deux ordinateurs utiliser en même temps les mêmes données (par exemple le même dossier `data` sur un disque synchronisé) ; les réglages enregistrés en dernier écrasent les précédents.
 
 ## Configuration de la pause en plein écran
@@ -85,14 +85,6 @@ Les paramètres peuvent conserver une copie de la configuration sur un serveur W
 Le moteur surveille l’horodatage du fichier de configuration. Windows vérifie environ une fois par seconde ; Mac vérifie dans la branche de maintenance planifiée toutes les deux secondes. Un changement reçu pendant un geste est appliqué après la fin de la capture. Un JSON invalide laisse la configuration active précédente en vigueur et enregistre une erreur dans le journal.
 
 L’interface des paramètres actuelle n’a pas de bouton de réinitialisation aux valeurs par défaut. Pour repartir des valeurs intégrées, quittez Mousetroke et fermez les paramètres, sauvegardez puis supprimez ou renommez `config.json`, puis rouvrez. Un fichier manquant est initialisé avec les valeurs par défaut de la plateforme. Un fichier mal formé n’est pas une demande de réinitialisation.
-
-## Mises à jour
-
-**Préférences → Rechercher les mises à jour automatiquement** est activé par défaut et interroge GitHub une fois par jour. Désactivez-le là pour arrêter les vérifications automatiques. Utilisez **À propos → Rechercher des mises à jour** pour une vérification manuelle et **Nouveautés** pour les notes de version. Un élément de menu de nouvelle version ouvre aussi À propos. Si GitHub est inaccessible, la vérification et le téléchargement basculent automatiquement vers le miroir `dl.mousetroke.com`, avec la même vérification SHA-256.
-
-Sous Windows, **Mettre à jour** télécharge l’exécutable, vérifie son SHA-256, remplace la copie en cours d’exécution et redémarre. **Ouvrir la page de téléchargement** est disponible pour une installation manuelle.
-
-Sur Mac, **Mettre à jour** télécharge le DMG, vérifie le SHA-256, l’identité du bundle, la version et l’exigence de signature, remplace l’application et redémarre. L’ancien bundle va à la Corbeille après l’arrêt ; un échec de remplacement ou de passation au redémarrage le restaure. **Télécharger manuellement** est disponible si le dossier d’installation n’est pas inscriptible ou si la mise à jour échoue. Les mises à jour dans l’application évitent une nouvelle invite de quarantaine du navigateur et préservent l’identité d’installation utilisée pour les autorisations. Un nouveau téléchargement depuis le navigateur peut de nouveau exiger **Ouvrir quand même**.
 
 ## Désinstallation
 

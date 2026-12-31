@@ -37,8 +37,7 @@ Documentation / 文档: [User guide](docs/guide/en/index.md) · [使用指南](d
    SHA-256 against `SHA256SUMS.txt` on the same page. If GitHub is slow or blocked where you are, use the
    mirror: [mousetroke.exe](https://dl.mousetroke.com/latest/mousetroke.exe) ·
    [portable zip](https://dl.mousetroke.com/latest/mousetroke-portable.zip) ·
-   [SHA256SUMS.txt](https://dl.mousetroke.com/latest/SHA256SUMS.txt). In-app updates switch to the mirror
-   automatically when GitHub can't be reached.
+   [SHA256SUMS.txt](https://dl.mousetroke.com/latest/SHA256SUMS.txt).
 2. Double-click it. An icon appears in the notification area: left-click for settings,
    right-click to pause or quit. A short guide runs the first time.
 
@@ -47,8 +46,8 @@ WebView2 (built into Windows 11). The exe is not code-signed yet, so SmartScreen
 first run — choose **More info → Run anyway**.
 
 Portable: download `mousetroke-portable.zip` instead and unzip it to a writable folder. Settings,
-stats and logs are kept in a `data` folder next to `mousetroke.exe` instead of `%APPDATA%`, and
-updates keep working. See [Portable edition](docs/guide/en/config.md#portable-edition-windows).
+stats and logs are kept in a `data` folder next to `mousetroke.exe` instead of `%APPDATA%`.
+See [Portable edition](docs/guide/en/config.md#portable-edition-windows).
 
 Uninstall: turn off *Start with Windows* in preferences, quit from the tray menu, then delete
 `mousetroke.exe` and `%APPDATA%\mousetroke` (portable: the whole folder).

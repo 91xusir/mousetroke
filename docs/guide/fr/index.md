@@ -29,7 +29,7 @@ Ces guides couvrent Windows et macOS. La prise en charge du Mac est en version b
 
 ## Maintenance et dépannage
 
-- [Configuration, sauvegarde et mises à jour](config.md) : fichiers, restauration, rechargement automatique, mises à jour et désinstallation.
+- [Configuration et sauvegarde](config.md) : fichiers, restauration, rechargement automatique et désinstallation.
 - [Dépannage](troubleshooting.md) : gestes qui ne se déclenchent pas, autorisations, saisie de texte et journaux.
 
 Pour un résultat rapide, [tracez votre premier geste](getting-started.md#tracer-votre-premier-geste). Pour faire saisir du texte par un geste, choisissez **Insérer du texte** dans la [bibliothèque d’actions](action-library.md).

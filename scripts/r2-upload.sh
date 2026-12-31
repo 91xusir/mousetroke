@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把一个已发布的版本同步到 Cloudflare R2 镜像（https://dl.mousetroke.com），GitHub 连不上时客户端改从这里更新。
+# 把一个已发布的版本同步到 Cloudflare R2 镜像（https://dl.mousetroke.com），GitHub 连不上时改从这里下载。
 #
 # 用法：scripts/r2-upload.sh <标签> <目录>
 #   目录里要有 mousetroke.exe、mousetroke-portable.zip、SHA256SUMS.txt。
@@ -8,9 +8,7 @@
 # 布局：
 #   <标签>/<文件>        长期缓存，内容不再变
 #   latest/<文件>        给 README、官网的镜像下载链接，5 分钟缓存
-#   latest.json          与 GitHub 发布接口同格式，下载地址指向 <标签>/，5 分钟缓存
-#   latest.txt           版本标记（自动检查更新先读它），5 分钟缓存
-# 只有该标签是 GitHub 上的最新版本时才更新 latest*；版本文件先传，latest.json、latest.txt 最后传。
+# 只有该标签是 GitHub 上的最新版本时才更新 latest/；版本文件先传，latest/ 最后传。
 set -euo pipefail
 
 tag=${1:?标签}
@@ -32,7 +30,6 @@ content_type() {
   case $1 in
     *.exe) echo application/vnd.microsoft.portable-executable ;;
     *.zip) echo application/zip ;;
-    *.json) echo 'application/json; charset=utf-8' ;;
     *) echo 'text/plain; charset=utf-8' ;;
   esac
 }
@@ -50,22 +47,10 @@ if [[ $latest != "$tag" ]]; then
   exit 0
 fi
 
-names=$(printf '%s\n' "${files[@]}" | jq -R . | jq -s -c .)
-gh api "repos/$GH_REPO/releases/tags/$tag" | jq --arg base "$public/$tag/" --argjson names "$names" '{
-  tag_name, draft, prerelease, html_url, body,
-  assets: [.assets[] | select(.name as $n | $names | index($n)) | {name, browser_download_url: ($base + .name)}]
-}' > latest.json
-[[ $(jq '.assets | length' latest.json) == "${#files[@]}" ]] || { echo "latest.json 的文件数不对" >&2; exit 1; }
-printf '%s\n' "$tag" > latest.txt
-
 for f in "${files[@]}"; do put "$f" "latest/$f" 'public, max-age=300'; done
-put latest.json latest.json 'public, max-age=300'
-put latest.txt latest.txt 'public, max-age=300'
 
 # 从公开地址读回核对（加查询参数绕过 CDN 缓存）
 nocache="?r=$RANDOM$RANDOM"
-[[ $(curl -fsS "$public/latest.txt$nocache") == "$tag" ]] || { echo "镜像 latest.txt 不对" >&2; exit 1; }
-[[ $(curl -fsS "$public/latest.json$nocache" | jq -r .tag_name) == "$tag" ]] || { echo "镜像 latest.json 不对" >&2; exit 1; }
 for f in mousetroke.exe; do
   want=$(awk -v f="$f" '$2 == f || $2 == "*" f { print $1 }' SHA256SUMS.txt)
   got=$(curl -fsS "$public/$tag/$f$nocache" | sha256sum | cut -d' ' -f1)

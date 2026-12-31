@@ -1,10 +1,10 @@
 ---
-title: "Configuração, backup e atualizações"
-description: "Encontre a configuração e os logs do Mousetroke, exporte e restaure as configurações, recarregue alterações, atualize o aplicativo ou desinstale-o."
+title: "Configuração e backup"
+description: "Encontre a configuração e os logs do Mousetroke, exporte e restaure as configurações, recarregue alterações ou desinstale-o."
 order: 11
 ---
 
-# Configuração, backup e atualizações
+# Configuração e backup
 
 ## Locais dos arquivos
 
@@ -25,13 +25,13 @@ edition=portable
 data=data
 ```
 
-Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=portable`, a configuração, as estatísticas, o log do tempo de execução, o estado das atualizações e o cache da janela de configurações ficam na pasta `data` ao lado do exe. `data=` pode ser alterado para um caminho relativo à pasta do exe ou para um caminho absoluto (por exemplo, `D:\Sync\mousetroke`). **Sobre** mostra **Portátil** depois do número da versão, e **Locais dos arquivos** mostra os caminhos reais.
+Quando o `mousetroke.ini` está ao lado do `mousetroke.exe` e contém `edition=portable`, a configuração, as estatísticas, o log do tempo de execução e o cache da janela de configurações ficam na pasta `data` ao lado do exe. `data=` pode ser alterado para um caminho relativo à pasta do exe ou para um caminho absoluto (por exemplo, `D:\Sync\mousetroke`). **Sobre** mostra **Portátil** depois do número da versão, e **Locais dos arquivos** mostra os caminhos reais.
 
-- A atualização automática substitui apenas o `mousetroke.exe`; o `mousetroke.ini` e os seus dados não são afetados. Extrair um arquivo mais novo sobre a pasta substitui apenas o modelo, não o seu `mousetroke.ini` editado. Faça as alterações no `mousetroke.ini`, não no modelo.
-- A pasta precisa permitir gravação. Em um local protegido como `C:\Program Files`, os dados não podem ser salvos e a atualização automática falha.
+- Extrair um arquivo mais novo sobre a pasta substitui apenas o modelo, não o seu `mousetroke.ini` editado. Faça as alterações no `mousetroke.ini`, não no modelo.
+- A pasta precisa permitir gravação. Em um local protegido como `C:\Program Files`, os dados não podem ser salvos.
 - Ativar **Ativar os gestos junto com o Windows** continua gravando uma entrada de inicialização no registro, e a primeira notificação do sistema registra o nome do aplicativo de que as notificações precisam. Ambos valem para o usuário atual e não exigem direitos de administrador.
 - Para trocar da edição normal para a portátil, primeiro use **Sair** pela área de notificação para encerrar o Mousetroke e feche as configurações; depois copie os arquivos de `%APPDATA%\mousetroke` para a pasta `data`, ou inicie a edição portátil e use **Importar e exportar**. Exclua o `mousetroke.ini` e o `mousetroke.ini.sample` para voltar à edição normal (se você excluir apenas o `mousetroke.ini`, ele é recriado a partir do modelo na próxima inicialização). Depois de alterar ou excluir o `mousetroke.ini`, saia do Mousetroke, feche as configurações e inicie-o novamente para que a mudança tenha efeito.
-- Se a pasta for sincronizada entre vários computadores (por exemplo, com o Syncthing), adicione também `local=%LOCALAPPDATA%\mousetroke` ao `mousetroke.ini`. As estatísticas, o log, o estado de atualização e o cache da janela de configurações ficam então em cada computador; só `mousetroke.exe`, `mousetroke.ini` e `config.json` são compartilhados. Em um computador novo, basta iniciar o `mousetroke.exe` da pasta sincronizada. `%VARIÁVEIS%` são expandidas; se uma variável não existir, `local=` é ignorado. Mesmo assim, altere as configurações em um computador por vez.
+- Se a pasta for sincronizada entre vários computadores (por exemplo, com o Syncthing), adicione também `local=%LOCALAPPDATA%\mousetroke` ao `mousetroke.ini`. As estatísticas, o log e o cache da janela de configurações ficam então em cada computador; só `mousetroke.exe`, `mousetroke.ini` e `config.json` são compartilhados. Em um computador novo, basta iniciar o `mousetroke.exe` da pasta sincronizada. `%VARIÁVEIS%` são expandidas; se uma variável não existir, `local=` é ignorado. Mesmo assim, altere as configurações em um computador por vez.
 - Não deixe o Mousetroke de dois computadores usar os mesmos dados ao mesmo tempo (por exemplo, a mesma pasta `data` em uma unidade sincronizada); as configurações salvas depois sobrescrevem as anteriores.
 
 ## Configuração da pausa em tela cheia
@@ -85,14 +85,6 @@ As configurações podem manter uma cópia da configuração em um servidor WebD
 O motor observa o carimbo de data/hora do arquivo de configuração. O Windows verifica cerca de uma vez por segundo; o Mac verifica no ramo de manutenção agendado a cada dois segundos. Uma alteração recebida durante um gesto é aplicada após o fim da captura. JSON inválido mantém a configuração ativa anterior em uso e registra um erro no log.
 
 A interface de configurações atual não tem um botão de restaurar padrões. Para começar com os padrões integrados, encerre o Mousetroke e feche as configurações, faça backup e remova ou renomeie `config.json`, então reabra. Um arquivo ausente é inicializado com padrões específicos da plataforma. Um arquivo malformado não é um pedido de redefinição.
-
-## Atualizações
-
-**Preferências → Verificar atualizações automaticamente** vem ativado por padrão e consulta o GitHub uma vez por dia. Desative ali para interromper as verificações automáticas. Use **Sobre → Verificar atualizações** para uma verificação manual e **Novidades** para as notas da versão. Um item de menu de nova versão também abre o Sobre. Se não for possível acessar o GitHub, a verificação e o download passam automaticamente para o espelho `dl.mousetroke.com`, com a mesma verificação SHA-256.
-
-No Windows, **Atualizar agora** baixa o executável, verifica o SHA-256 dele, substitui a cópia em execução e reinicia. **Abrir página de download** fica disponível para instalação manual.
-
-No Mac, **Atualizar agora** baixa o DMG, confere SHA-256, identidade do bundle, versão e o requisito de assinatura, substitui o aplicativo e reinicia. O bundle antigo vai para a Lixeira após o encerramento; falha na substituição ou na transferência do reinício o restaura. **Baixar manualmente** fica disponível se a pasta de instalação não permitir gravação ou se a atualização falhar. As atualizações dentro do aplicativo evitam outro aviso de quarentena do navegador e preservam a identidade de instalação usada pelas permissões. Um download novo pelo navegador pode precisar de **Abrir Mesmo Assim** novamente.
 
 ## Desinstalar
 

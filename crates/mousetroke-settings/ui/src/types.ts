@@ -178,9 +178,6 @@ export interface Scope {
 }
 
 export interface Settings {
-  update_check?: boolean;
-  /** 发现新版本时是否打开窗口提示。缺省 = true */
-  update_notify?: boolean;
   /** 彩蛋：乱画到手势超长时扔一颗炸弹。缺省 = true */
   scribble_bomb?: boolean;
   /** auto | zh-CN | en-US */

@@ -1,10 +1,10 @@
 ---
-title: "Configurazione, backup e aggiornamenti"
-description: "Trova configurazione e log di Mousetroke, esporta e ripristina le impostazioni, ricarica le modifiche, aggiorna l'app o disinstallala."
+title: "Configurazione e backup"
+description: "Trova configurazione e log di Mousetroke, esporta e ripristina le impostazioni, ricarica le modifiche o disinstallala."
 order: 11
 ---
 
-# Configurazione, backup e aggiornamenti
+# Configurazione e backup
 
 ## Posizioni dei file
 
@@ -25,13 +25,13 @@ edition=portable
 data=data
 ```
 
-Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=portable`, configurazione, statistiche, log di runtime, stato degli aggiornamenti e cache della finestra delle impostazioni vengono salvati nella cartella `data` accanto all'exe. `data=` può essere cambiato in un percorso relativo alla cartella dell'exe o in un percorso assoluto (per esempio `D:\Sync\mousetroke`). **Informazioni** mostra **Portatile** dopo il numero di versione, e **Posizioni dei file** mostra i percorsi effettivi.
+Quando `mousetroke.ini` si trova accanto a `mousetroke.exe` e contiene `edition=portable`, configurazione, statistiche, log di runtime e cache della finestra delle impostazioni vengono salvati nella cartella `data` accanto all'exe. `data=` può essere cambiato in un percorso relativo alla cartella dell'exe o in un percorso assoluto (per esempio `D:\Sync\mousetroke`). **Informazioni** mostra **Portatile** dopo il numero di versione, e **Posizioni dei file** mostra i percorsi effettivi.
 
-- L'aggiornamento automatico sostituisce solo `mousetroke.exe`; `mousetroke.ini` e i tuoi dati non vengono toccati. Estraendo un archivio più recente sulla cartella viene sostituito solo il modello, non il tuo `mousetroke.ini` modificato. Fai le modifiche in `mousetroke.ini`, non nel modello.
-- La cartella deve essere scrivibile. In una posizione protetta come `C:\Program Files` i dati non possono essere salvati e l'aggiornamento automatico fallisce.
+- Estraendo un archivio più recente sulla cartella viene sostituito solo il modello, non il tuo `mousetroke.ini` modificato. Fai le modifiche in `mousetroke.ini`, non nel modello.
+- La cartella deve essere scrivibile. In una posizione protetta come `C:\Program Files` i dati non possono essere salvati.
 - Attivare **Attiva i gesti all'avvio di Windows** scrive comunque una voce di avvio nel registro, e la prima notifica di sistema registra il nome dell'app necessario alle notifiche. Entrambe le operazioni riguardano l'utente corrente e non richiedono privilegi di amministratore.
 - Per passare dall'edizione normale a quella portatile, prima scegli **Esci** dall'area di notifica per chiudere Mousetroke e chiudi le impostazioni, poi copia i file di `%APPDATA%\mousetroke` nella cartella `data`; oppure avvia l'edizione portatile e usa **Importa ed esporta**. Elimina sia `mousetroke.ini` sia `mousetroke.ini.sample` per tornare all'edizione normale (se elimini solo `mousetroke.ini`, viene ricreato dal modello al prossimo avvio). Dopo aver modificato o eliminato `mousetroke.ini`, esci da Mousetroke, chiudi le impostazioni e riavvialo perché la modifica abbia effetto.
-- Se la cartella è sincronizzata tra più computer (per esempio con Syncthing), aggiungi anche `local=%LOCALAPPDATA%\mousetroke` a `mousetroke.ini`. Statistiche, registro, stato degli aggiornamenti e cache della finestra delle impostazioni restano così su ciascun computer; vengono condivisi solo `mousetroke.exe`, `mousetroke.ini` e `config.json`. Su un nuovo computer basta avviare `mousetroke.exe` dalla cartella sincronizzata. Le `%VARIABILI%` vengono espanse; se una variabile non esiste, `local=` viene ignorato. Modifica comunque le impostazioni su un solo computer alla volta.
+- Se la cartella è sincronizzata tra più computer (per esempio con Syncthing), aggiungi anche `local=%LOCALAPPDATA%\mousetroke` a `mousetroke.ini`. Statistiche, registro e cache della finestra delle impostazioni restano così su ciascun computer; vengono condivisi solo `mousetroke.exe`, `mousetroke.ini` e `config.json`. Su un nuovo computer basta avviare `mousetroke.exe` dalla cartella sincronizzata. Le `%VARIABILI%` vengono espanse; se una variabile non esiste, `local=` viene ignorato. Modifica comunque le impostazioni su un solo computer alla volta.
 - Non far usare a Mousetroke su due computer gli stessi dati contemporaneamente (per esempio la stessa cartella `data` su un'unità sincronizzata): le impostazioni salvate dopo sovrascrivono le precedenti.
 
 ## Configurazione della pausa a schermo intero
@@ -85,14 +85,6 @@ Le impostazioni possono tenere una copia della configurazione su un server WebDA
 Il motore osserva il timestamp del file di configurazione. Windows controlla circa una volta al secondo; Mac controlla nel ramo di manutenzione pianificato ogni due secondi. Una modifica ricevuta durante un gesto viene applicata al termine della cattura. Un JSON non valido lascia in uso la configurazione attiva precedente e registra un errore nel log.
 
 L'interfaccia attuale delle impostazioni non ha un pulsante di ripristino dei valori predefiniti. Per ripartire dai valori integrati, chiudi Mousetroke e le impostazioni, fai un backup e rimuovi o rinomina `config.json`, poi riapri. Un file mancante viene inizializzato con i valori predefiniti specifici della piattaforma. Un file malformato non è una richiesta di ripristino.
-
-## Aggiornamenti
-
-**Preferenze → Cerca aggiornamenti automaticamente** è attivo per impostazione predefinita e controlla su GitHub una volta al giorno. Disattivalo lì per fermare i controlli automatici. Usa **Informazioni → Cerca aggiornamenti** per un controllo manuale e **Novità** per le note di versione. Anche una voce di menu sulla nuova versione apre Informazioni. Se GitHub non è raggiungibile, controllo e download passano automaticamente al mirror `dl.mousetroke.com`, con la stessa verifica SHA-256.
-
-Su Windows, **Aggiorna ora** scarica l'eseguibile, verifica il suo SHA-256, sostituisce la copia in esecuzione e riavvia. **Apri la pagina di download** è disponibile per l'installazione manuale.
-
-Su Mac, **Aggiorna ora** scarica il DMG, verifica SHA-256, identità del bundle, versione e requisito di firma, sostituisce l'app e riavvia. Il vecchio bundle va nel Cestino dopo l'arresto; una sostituzione o un passaggio di riavvio non riuscito lo ripristina. **Scarica manualmente** è disponibile se la cartella di installazione non è scrivibile o l'aggiornamento fallisce. Gli aggiornamenti dall'app evitano un altro avviso di quarantena del browser e preservano l'identità di installazione usata per le autorizzazioni. Un nuovo download dal browser può richiedere di nuovo **Apri comunque**.
 
 ## Disinstallazione
 

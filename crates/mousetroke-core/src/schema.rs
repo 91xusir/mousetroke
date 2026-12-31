@@ -591,12 +591,6 @@ pub struct Settings {
     /// 前台全屏时暂停鼠标手势和触发角，程序规则可覆盖。
     pub pause_on_fullscreen: bool,
     pub show_tray: bool,
-    /// 默认每天检查更新，可在偏好设置关闭；检查记录另存，不混入配置。
-    #[serde(default = "yes")]
-    pub update_check: bool,
-    /// 自动检查首次发现某个新版本时发系统通知（Windows），每个版本一次。
-    #[serde(default = "yes")]
-    pub update_notify: bool,
     /// 彩蛋：手势乱画到超长被取消时，在光标处扔一颗炸弹（默认开启）。
     #[serde(default = "yes")]
     pub scribble_bomb: bool,
@@ -727,8 +721,6 @@ impl Default for Settings {
             mac_reverse_wheel: false,
             pause_on_fullscreen: true,
             show_tray: true,
-            update_check: true,
-            update_notify: true,
             scribble_bomb: true,
             trail: Trail {
                 show: true,
@@ -1475,7 +1467,7 @@ mod builtin_tests {
 }
 
 #[cfg(test)]
-mod update_schema_tests {
+mod settings_schema_tests {
     use super::*;
     #[test]
     fn ui_theme_defaults_to_system_and_nondefault_round_trips() {
@@ -1547,20 +1539,6 @@ mod update_schema_tests {
         assert!(!Config::from_json(&json).unwrap().settings.mac_reverse_wheel, "旧配置没有这一项时为关闭");
         cfg.settings.mac_reverse_wheel = true;
         assert!(Config::from_json(&cfg.to_json()).unwrap().settings.mac_reverse_wheel);
-    }
-
-    #[test]
-    fn update_check_defaults_on_and_explicit_false_round_trips() {
-        let mut cfg: Config = serde_json::from_str("{}").unwrap();
-        assert!(cfg.settings.update_check);
-        assert!(Config::builtin().settings.update_check);
-        assert!(serde_json::from_str::<Config>(r#"{"settings":{}}"#).unwrap().settings.update_check);
-        cfg.settings.update_check = false;
-        let copy: Config = serde_json::from_str(&serde_json::to_string(&cfg).unwrap()).unwrap();
-        assert!(!copy.settings.update_check);
-        assert!(!serde_json::from_str::<Config>(r#"{"settings":{"update_check":false}}"#).unwrap().settings.update_check);
-        assert!(serde_json::from_str::<Config>(r#"{"settings":{}}"#).unwrap().settings.update_notify, "旧配置默认开启通知");
-        assert!(!serde_json::from_str::<Config>(r#"{"settings":{"update_notify":false}}"#).unwrap().settings.update_notify);
     }
 }
 

@@ -46,7 +46,6 @@ pub mod shape;
 pub mod snip;
 pub mod stats;
 pub mod strokesplus;
+pub mod url;
 pub mod vars;
 pub mod webdav;
-
-pub mod update;

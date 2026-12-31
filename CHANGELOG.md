@@ -7,6 +7,7 @@ Each version lists its highlights in English, then in Chinese. The release page,
 ### English
 
 - Mousetroke is now Windows-only: macOS and Linux support has been removed, and macOS beta and Linux trial builds are no longer provided.
+- Removed the built-in updater: the app no longer checks for, notifies about or installs updates. The update options in Preferences and the update controls in About are gone.
 - Removed experimental features: the desktop pet, the key viewer and the floating button. Existing configurations still load; these sections are ignored.
 - Fixed edge gestures such as right edge + wheel not triggering when the pointer is moved quickly to a screen edge. This applies to every screen edge.
 - Pinned screenshots (Windows): drag an edge to resize. To hide part of the image, right-click and choose **Adjust visible area**, or hold Shift while dragging an edge; **Show full image** brings it back. Thanks to @AliSwitch. (#284)
@@ -16,6 +17,7 @@ Each version lists its highlights in English, then in Chinese. The release page,
 ### 中文
 
 - Mousetroke 现在只支持 Windows：已移除 macOS 和 Linux 支持，不再提供 macOS 测试版和 Linux 试用版。
+- 移除程序内的更新功能：不再检查、提示或安装更新，偏好设置里的更新选项和关于页的更新入口一并去掉。
 - 移除实验性功能：桌面宠物、按键显示和悬浮按钮。已有配置仍可正常加载，这些配置项会被忽略。
 - 修复快速把鼠标移到屏幕边缘时“右边 + 滚轮”等边缘手势不触发的问题，同样适用于其他屏幕边缘。
 - 钉在屏幕上的截图（Windows）：拖边缘可以缩放。想隐藏一部分画面，可以右键选“调整显示范围”，或按住 Shift 拖边缘；“显示完整图片”可以恢复。感谢 @AliSwitch。（#284）

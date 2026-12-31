@@ -60,6 +60,6 @@ Both can be undone from the notice.
 
 ## Configuration and compatibility
 
-The library is stored under `gestures` in the configuration file, and every gesture that uses it also stores a full copy of its drawing. Older versions of Mousetroke can therefore read the new configuration and the gestures keep working. Saving settings in an older version drops the library, though: each gesture becomes app-specific again, and you can organize again after upgrading. If editing the file by hand makes a drawing disagree with the library, that place becomes app-specific and you are told once. See [Configuration, backup and updates](config.md) for file locations and backups.
+The library is stored under `gestures` in the configuration file, and every gesture that uses it also stores a full copy of its drawing. Older versions of Mousetroke can therefore read the new configuration and the gestures keep working. Saving settings in an older version drops the library, though: each gesture becomes app-specific again, and you can organize again after upgrading. If editing the file by hand makes a drawing disagree with the library, that place becomes app-specific and you are told once. See [Configuration and backup](config.md) for file locations and backups.
 
 Next: [Mouse gestures](gestures.md), [Per-app rules](per-app.md), [Action library](action-library.md).

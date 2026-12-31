@@ -1,10 +1,10 @@
 //! WebDAV 请求（WinHTTP）。只在设置界面的显式同步操作里、阻塞线程调用。
 //!
-//! 与更新下载的 `update/http.rs` 一致：自身句柄 RAII、自动代理、不跟随重定向、
+//! 自身句柄 RAII、自动代理、不跟随重定向、
 //! 禁用自动登录，认证头由 core 生成，密码不进日志。明文 http 只用于本机测试服务器。
 
 use mousetroke_core::webdav::{Error, Method, Response};
-use mousetroke_core::update::parse_url;
+use mousetroke_core::url::parse_url;
 use std::ffi::c_void;
 use std::time::{Duration, Instant};
 use windows::core::PCWSTR;
