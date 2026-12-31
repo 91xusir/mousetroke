@@ -2,7 +2,7 @@
 
 Each version lists its highlights in English, then in Chinese. The release page, the in-app update notes and the website changelog are all generated from this file.
 
-## Unreleased
+## 0.4.17 — 2026-12-31
 
 ### English
 
